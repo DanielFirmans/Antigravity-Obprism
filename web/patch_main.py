@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""
+web/patch_main.py - Dynamic patcher for web/main.js.
+
+Locates the Appearance settings block and injects the Desktop Mode toggle
+if not already present. Safe, idempotent, and resilient to upstream changes.
+"""
+
+import sys
+import os
+import re
+
+def patch_main(file_path):
+    if not os.path.isfile(file_path):
+        print(f"[web-patch] file not found: {file_path}", file=sys.stderr)
+        return False
+
+    with open(file_path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # Always ensure Add Project routes to interactive folder picker (handleStartOsFolderPicker)
+    # even when cloud is enabled in 2.38.0+.
+    folder_pat = re.compile(
+        r'(tooltipText:"Create a project on this computer or remotely\.",onClick:)([A-Za-z0-9_$]+)\.handleStartExistingFlow\b'
+    )
+    content, folder_patched = folder_pat.subn(r'\1\2.handleStartOsFolderPicker', content)
+    if folder_patched:
+        print(f"[web-patch] Routed Add Project (cloud-enabled) to handleStartOsFolderPicker ({folder_patched}x)")
+
+    # Inject a compact "Files" button (Android SAF ACTION_OPEN_DOCUMENT_TREE) into
+    # the built-in interactive folder picker modal (TNc -> JZ -> KNc rightAddon).
+    files_btn_patched = False
+    if "fastpick-files-button" not in content:
+        anchor = 'placeholder:"Type absolute path or navigate folders..."'
+        idx = content.find(anchor)
+        if idx == -1:
+            print("[web-patch] interactive folder picker placeholder not found", file=sys.stderr)
+            return False
+
+        win_start = max(0, idx - 1600)
+        win_end = min(len(content), idx + 450)
+        win_text = content[win_start:win_end]
+
+        react_m = re.search(
+            r'([A-Za-z0-9_$]+)\.createElement\([A-Za-z0-9_$]+,\{items:[A-Za-z0-9_$]+,zClassName:"z-\[5100\]"',
+            win_text,
+        )
+        btn_m = re.search(
+            r'createElement\(([A-Za-z0-9_$]+),\{size:"md",variant:"secondary",\s*onClick:',
+            win_text,
+        )
+        icon_m = re.search(
+            r'createElement\(([A-Za-z0-9_$]+),\{name:[^,}]+,size:18\}',
+            win_text,
+        )
+        ib_pat = re.compile(
+            r'(inputBoxProps:\{placeholder:"Type absolute path or navigate folders\.\.\.",.*?'
+            r'onEnterWithoutSelection:([A-Za-z0-9_$]+)=>\{\2=\2\.trim\(\)\|\|[A-Za-z0-9_$]+;[A-Za-z0-9_$]+\(\2,([A-Za-z0-9_$]+)\)\})(\})'
+        )
+        ib_m = ib_pat.search(win_text)
+
+        if not (react_m and btn_m and icon_m and ib_m):
+            print(
+                f"[web-patch] failed to detect interactive folder picker components: "
+                f"react={bool(react_m)}, btn={bool(btn_m)}, icon={bool(icon_m)}, inputBox={bool(ib_m)}",
+                file=sys.stderr,
+            )
+            return False
+
+        fp_react = react_m.group(1)
+        fp_btn = btn_m.group(1)
+        fp_icon = icon_m.group(1)
+        fp_nav = ib_m.group(3)
+
+        right_addon = (
+            f',rightAddon:window.dialog&&typeof window.dialog.showOpenDialog==="function"?'
+            f'{fp_react}.createElement({fp_btn},{{size:"md",variant:"secondary","data-testid":"fastpick-files-button",'
+            f'className:"ml-1 shrink-0 gap-1",title:"Pilih dari Files",'
+            f'onClick:()=>{{Promise.resolve(window.dialog.showOpenDialog()).then(J=>{{'
+            f'var K=typeof J==="string"?J:Array.isArray(J)?J[0]:J&&Array.isArray(J.filePaths)?J.filePaths[0]:null;'
+            f'K&&{fp_nav}(K)}}).catch(()=>{{}})}},type:"button"}},'
+            f'{fp_react}.createElement({fp_icon},{{name:"folder_open",size:15}}),"Files"):null'
+        )
+        new_win = (
+            win_text[:ib_m.start()]
+            + ib_m.group(1)
+            + right_addon
+            + ib_m.group(4)
+            + win_text[ib_m.end():]
+        )
+        content = content[:win_start] + new_win + content[win_end:]
+        files_btn_patched = True
+        print("[web-patch] Injected Files button into built-in interactive folder picker modal")
+
+    if (
+        ("Desktop Mode" in content or "ag_desktop_mode" in content)
+        and ("Liquid Glass" in content or "ag_liquid_glass" in content)
+        and ("Keep Screen On" in content or "ag_keep_screen_on" in content)
+    ):
+        if folder_patched or files_btn_patched:
+            with open(file_path, "w", encoding="utf-8") as f:
+                f.write(content)
+        print("[web-patch] Appearance toggles already present in main.js")
+        return True
+
+    # 1. State hook injection pattern in Appearance component:
+    # Matches: var C=g!==3,D=g!==2,E=F=>G=>{F===t&&v(G)}; or 2.33.0: B=b!==3;var E=b!==2;
+    hook_pattern = re.compile(r'(var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+=>\s*[A-Za-z0-9_$]+=>\{.*?\};)')
+    hook_match = hook_pattern.search(content)
+    if not hook_match:
+        hook_pattern = re.compile(r'([A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3;\s*var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2;)')
+        hook_match = hook_pattern.search(content)
+
+    # 2. JSX Theme element injection: find Theme element in Appearance
+    theme_idx = content.find('{label:"Theme"')
+    theme_match = None
+    react_id = "A"
+    if theme_idx != -1:
+        # Search backwards within a reasonable window (e.g. 100 chars) for createElement
+        window_start = max(0, theme_idx - 100)
+        window_end = min(len(content), theme_idx + 500)
+        window_text = content[window_start:window_end]
+        theme_pattern = re.compile(
+            r'([A-Za-z0-9_$]+)\.createElement\(([A-Za-z0-9_$]+),\{label:"Theme",.*?onSelect:[A-Za-z0-9_$]+\}\)'
+        )
+        theme_match = theme_pattern.search(window_text)
+        if theme_match:
+            react_id = theme_match.group(1)
+
+    if not hook_match or not theme_match:
+        print(f"[web-patch] patterns not matched: hook={bool(hook_match)}, theme={bool(theme_match)}", file=sys.stderr)
+        return False
+
+    orig_hook = hook_match.group(1)
+    injected_hook = (
+        f"var [isDesktop,setIsDesktop]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.isDesktopMode==='function')return window.Android.isDesktopMode();"
+        "var s=localStorage.getItem('ag_desktop_mode');return s===null?!1:s==='true'}catch(_){return !1}});"
+        f"var onDesktopToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsDesktop(v);try{localStorage.setItem('ag_desktop_mode',String(v));"
+        "if(window.Android&&typeof window.Android.setDesktopMode==='function')window.Android.setDesktopMode(v)}catch(_){}},[]);"
+        f"var [isLiquidGlass,setIsLiquidGlass]=(0,{react_id}.useState)(()=>{{"
+        "try{return localStorage.getItem('ag_liquid_glass')==='true'}catch(_){return !1}});"
+        f"var onLiquidGlassToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsLiquidGlass(v);try{localStorage.setItem('ag_liquid_glass',String(v));"
+        "if(window.__agLiquidGlass&&typeof window.__agLiquidGlass.setEnabled==='function'){window.__agLiquidGlass.setEnabled(v)}"
+        "else{document.documentElement.classList.toggle('ag-liquid-glass',!!v)}}catch(_){}},[]);"
+        f"var [isKeepScreenOn,setIsKeepScreenOn]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.isKeepScreenOn==='function')return window.Android.isKeepScreenOn();"
+        "var s=localStorage.getItem('ag_keep_screen_on');return s===null?!1:s==='true'}catch(_){return !1}});"
+        f"var onKeepScreenOnToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsKeepScreenOn(v);try{localStorage.setItem('ag_keep_screen_on',String(v));"
+        "if(window.Android&&typeof window.Android.setKeepScreenOn==='function')window.Android.setKeepScreenOn(v)}catch(_){}},[]);"
+        + orig_hook
+    )
+
+    # Detect switch and setting item components dynamically (fail if not found)
+    item_comp = None
+    switch_comp = None
+    pos = 0
+    while True:
+        re_idx = content.find("rightElement:", pos)
+        if re_idx == -1:
+            break
+        re_window = content[max(0, re_idx - 220):min(len(content), re_idx + 180)]
+        item_m = re.search(
+            r'([A-Za-z0-9_$]+)\.createElement\(([A-Za-z0-9_$]+),\{label:[^}]{0,250}rightElement:',
+            re_window,
+        )
+        sw_m = re.search(
+            r'rightElement:([A-Za-z0-9_$]+)\.createElement\(([A-Za-z0-9_$]+),\{checked:',
+            re_window,
+        )
+        if item_m and sw_m:
+            item_comp = item_m.group(2)
+            switch_comp = sw_m.group(2)
+            break
+        pos = re_idx + len("rightElement:")
+
+    if not item_comp or not switch_comp:
+        print("[web-patch] failed to detect SettingItem / Switch components", file=sys.stderr)
+        return False
+
+    orig_theme = theme_match.group(0)
+    injected_theme = (
+        orig_theme
+        + f',{react_id}.createElement({item_comp},{{label:"Desktop Mode",description:"Use desktop viewport and user agent for the workspace",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isDesktop,onCheckedChange:onDesktopToggle}})}})'
+        + f',{react_id}.createElement({item_comp},{{label:"Liquid Glass",description:"Enable frosted liquid glass blur and translucent surfaces",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isLiquidGlass,onCheckedChange:onLiquidGlassToggle}})}})'
+        + f',{react_id}.createElement({item_comp},{{label:"Keep Screen On",description:"Keep the device screen awake while Antigravity is open",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isKeepScreenOn,onCheckedChange:onKeepScreenOnToggle}})}})'
+    )
+
+    content = content.replace(orig_hook, injected_hook, 1)
+    content = content.replace(orig_theme, injected_theme, 1)
+
+    with open(file_path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+    print("[web-patch] Successfully patched Desktop Mode, Liquid Glass, and Keep Screen On toggles into main.js")
+    return True
+
+if __name__ == "__main__":
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "main.js")
+    if not patch_main(path):
+        sys.exit(1)

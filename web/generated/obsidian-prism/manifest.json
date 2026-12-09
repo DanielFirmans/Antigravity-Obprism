@@ -1,0 +1,102 @@
+{
+  "version": "1.0.9",
+  "generatedAt": "2026-12-09T16:31:13.438Z",
+  "defaults": {
+    "configVersion": 2,
+    "language": "auto",
+    "themeOverride": "auto",
+    "palette": "obsidian",
+    "lightPreset": "crystal",
+    "darkAura": "subtle",
+    "darkAuraStyle": "prism",
+    "motionLevel": "standard",
+    "performanceMode": "balanced",
+    "cornerStyle": "balanced",
+    "accentTone": "follow",
+    "ambientIntensity": "100",
+    "logoInk": "accent",
+    "homeLayout": "classic",
+    "homeRipple": false,
+    "homeGlow": true,
+    "convRipple": "off",
+    "composerRestyle": true,
+    "sidebarRestyle": true,
+    "smoothCaret": true,
+    "scrollBottomMotion": "smooth",
+    "mascot": "off",
+    "periodicModelPicker": "off",
+    "effortSliderModule": "auto",
+    "telemetryModule": "auto",
+    "telemetryQuotaMode": "compact",
+    "workbenchEnhancer": "on",
+    "prismDock": "on",
+    "prismDockPinned": false,
+    "hostPerf": "on",
+    "omniModule": "off",
+    "sidebarStudio": "off",
+    "thoughtTranslate": "off",
+    "inlineDiff": "off",
+    "projectPartitions": "off",
+    "sidePanelVerticalTabs": "off",
+    "promptEnhancer": "off",
+    "contextGuard": "off",
+    "composerDrafts": "off",
+    "contextMenu": false,
+    "autoUpdate": "off",
+    "storageGuard": "off",
+    "showDownloadableContent": false,
+    "hiddenDockTabs": "wallpaper,ai",
+    "features": {
+      "wallpaper": false,
+      "mascot": true,
+      "ai": false
+    }
+  },
+  "channels": {
+    "core": {
+      "file": "ch1-core.js",
+      "bytes": 428868,
+      "sha256": "f139c010e723ba5bd89248e12b0f66c2445fdf8e11673476af0924c0eebb5720"
+    },
+    "prismDock": {
+      "file": "ch20-prism-dock.js",
+      "bytes": 287501,
+      "sha256": "e99759a1117bc5cf3a730554ee2b390fc9a01aaaa44a75b93b951ea8f8a044dd"
+    },
+    "workbenchEnhancer": {
+      "file": "ch15-workbench-enhancer.js",
+      "bytes": 67139,
+      "sha256": "ce21cdc95c3bf8e954eadc8136c4ff6c2f1d841aabd117430a7c75cab25d63ff"
+    },
+    "effortSlider": {
+      "file": "ch14-effort-slider.js",
+      "bytes": 140450,
+      "sha256": "05e4fde9b690668c53df07f41357a49bef52d5a4187724ce5c326af8185920a6"
+    },
+    "telemetry": {
+      "file": "ch13-telemetry.js",
+      "bytes": 147066,
+      "sha256": "e87f616fd359ec7cc2c322bb0e254693461bf548414d8cfb50f44f8a4b3aec48"
+    },
+    "mascot": {
+      "file": "ch10-mascot.js",
+      "bytes": 133402,
+      "sha256": "f5c6526c50365e3e85764f7a7015693ad5a46cbbb2ec5de96bce911d1a8f818a"
+    },
+    "periodicPicker": {
+      "file": "ch8-periodic-2d.js",
+      "bytes": 171349,
+      "sha256": "fbfb7b5bed0e15930e33123c615a2e606f2c5bf958341f9f83130ff065c1010e"
+    },
+    "visualAccents": {
+      "file": "ch21-visual-accents.js",
+      "bytes": 35300,
+      "sha256": "0f074b0ae3649c15ff79ee5f06b31d8f4a6a0a2c013a365bba056644176b86ba"
+    },
+    "hostPerf": {
+      "file": "ch26-host-perf.js",
+      "bytes": 24238,
+      "sha256": "647bbdeecf483ae87ceb2315972fb7b481bb42fd330f33522ee731c5e6e6b577"
+    }
+  }
+}

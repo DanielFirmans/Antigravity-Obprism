@@ -1,0 +1,11 @@
+{
+  "archive": {
+    "filename": "language_server.tar.gz",
+    "sha256": "51ab99459ad5813665ec02c1a7b02bfe7bea1d1f622eb0adfb21bcbcd4e1fea4"
+  },
+  "binary": {
+    "filename": "language_server",
+    "sha256": "d54c5525f4c312f697d3397f46e4e09f6dc6f52700900a9edd213fed4bde41ec",
+    "size": 227562472
+  }
+}
