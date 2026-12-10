@@ -15,6 +15,8 @@ public final class WebSettingsFactory {
     private static final String TAG = "WebViewHost";
 
     public static final int ULTRA_DESKTOP_WIDTH_PX = 1080;
+    public static final int DEFAULT_ULTRA_DESKTOP_LANDSCAPE_WIDTH_PX =
+            DesktopModePrefs.DEFAULT_ULTRA_DESKTOP_LANDSCAPE_WIDTH;
 
     public static final String DESKTOP_UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -71,22 +73,49 @@ public final class WebSettingsFactory {
         }
     }
 
+    public static boolean isLandscape(Context context, int widthPx, int heightPx) {
+        if (widthPx > 0 && heightPx > 0) {
+            return widthPx > heightPx;
+        }
+        if (context == null) {
+            return false;
+        }
+        android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
+        return dm.widthPixels > dm.heightPixels;
+    }
+
+    public static int computeUltraDesktopViewportWidth(Context context, int widthPx, int heightPx) {
+        if (isLandscape(context, widthPx, heightPx)) {
+            return DesktopModePrefs.getUltraDesktopLandscapeWidth(context);
+        }
+        return ULTRA_DESKTOP_WIDTH_PX;
+    }
+
     public static float computeUltraDesktopScale(Context context, WebView view) {
         int widthPx = (view != null && view.getWidth() > 0)
                 ? view.getWidth()
                 : context.getResources().getDisplayMetrics().widthPixels;
-        return computeUltraDesktopScaleForWidthPx(context, widthPx);
+        int heightPx = (view != null && view.getHeight() > 0)
+                ? view.getHeight()
+                : context.getResources().getDisplayMetrics().heightPixels;
+        int viewportWidthPx = computeUltraDesktopViewportWidth(context, widthPx, heightPx);
+        return computeUltraDesktopScaleForViewport(context, widthPx, viewportWidthPx);
     }
 
     public static float computeUltraDesktopScaleForWidthPx(Context context, int widthPx) {
+        return computeUltraDesktopScaleForViewport(context, widthPx, ULTRA_DESKTOP_WIDTH_PX);
+    }
+
+    public static float computeUltraDesktopScaleForViewport(Context context, int widthPx, int viewportWidthPx) {
         float density = context.getResources().getDisplayMetrics().density;
         float widthDp = (density > 0f && widthPx > 0) ? (widthPx / density) : 390f;
-        float scale = widthDp / (float) ULTRA_DESKTOP_WIDTH_PX;
+        int targetWidth = viewportWidthPx > 0 ? viewportWidthPx : ULTRA_DESKTOP_WIDTH_PX;
+        float scale = widthDp / (float) targetWidth;
         if (scale > 1.0f) {
             return 1.0f;
         }
-        if (scale < 0.25f) {
-            return 0.25f;
+        if (scale < 0.18f) {
+            return 0.18f;
         }
         return scale;
     }

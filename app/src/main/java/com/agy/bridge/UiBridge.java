@@ -104,6 +104,24 @@ public final class UiBridge {
         });
     }
 
+    public int getUltraDesktopLandscapeWidth() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.getUltraDesktopLandscapeWidth() : 1600;
+    }
+
+    public void setUltraDesktopLandscapeWidth(final int width) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setUltraDesktopLandscapeWidth(width);
+            }
+        });
+    }
+
     public boolean isKeepScreenOn() {
         final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
         return host != null ? host.isKeepScreenOn() : false;
@@ -138,5 +156,40 @@ public final class UiBridge {
                 host.setFullscreenMode(enabled);
             }
         });
+    }
+
+    public String listSavedAccounts() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.listSavedAccountsJson() : "{\"ok\":false,\"error\":\"activity unavailable\"}";
+    }
+
+    public String switchAccount(String accountId) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.switchSavedAccount(accountId) : "{\"ok\":false,\"error\":\"activity unavailable\"}";
+    }
+
+    public String addNewAccount() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.addNewAccount() : "{\"ok\":false,\"error\":\"activity unavailable\"}";
+    }
+
+    public String removeSavedAccount(String accountId) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.removeSavedAccount(accountId) : "{\"ok\":false,\"error\":\"activity unavailable\"}";
+    }
+
+    public String updateSavedAccountMeta(String accountId, String label, String plan) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.updateSavedAccountMeta(accountId, label, plan) : "{\"ok\":false,\"error\":\"activity unavailable\"}";
+    }
+
+    public String readMcpConfig() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.readMcpConfigJson() : "{\"ok\":false,\"error\":\"activity unavailable\"}";
+    }
+
+    public String saveMcpConfig(String rawJson) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.saveMcpConfigJson(rawJson) : "{\"ok\":false,\"error\":\"activity unavailable\"}";
     }
 }

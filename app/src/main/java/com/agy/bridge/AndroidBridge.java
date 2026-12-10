@@ -119,6 +119,16 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public int getUltraDesktopLandscapeWidth() {
+        return ui.getUltraDesktopLandscapeWidth();
+    }
+
+    @JavascriptInterface
+    public void setUltraDesktopLandscapeWidth(int width) {
+        ui.setUltraDesktopLandscapeWidth(width);
+    }
+
+    @JavascriptInterface
     public boolean isKeepScreenOn() {
         return ui.isKeepScreenOn();
     }
@@ -136,6 +146,62 @@ public final class AndroidBridge {
     @JavascriptInterface
     public void setFullscreenMode(boolean enabled) {
         ui.setFullscreenMode(enabled);
+    }
+
+    @JavascriptInterface
+    public String listSavedAccounts(String token) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return ui.listSavedAccounts();
+    }
+
+    @JavascriptInterface
+    public String switchAccount(String token, String accountId) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return ui.switchAccount(accountId);
+    }
+
+    @JavascriptInterface
+    public String addNewAccount(String token) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return ui.addNewAccount();
+    }
+
+    @JavascriptInterface
+    public String removeSavedAccount(String token, String accountId) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return ui.removeSavedAccount(accountId);
+    }
+
+    @JavascriptInterface
+    public String updateSavedAccountMeta(String token, String accountId, String label, String plan) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return ui.updateSavedAccountMeta(accountId, label, plan);
+    }
+
+    @JavascriptInterface
+    public String readMcpConfig(String token) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return ui.readMcpConfig();
+    }
+
+    @JavascriptInterface
+    public String saveMcpConfig(String token, String rawJson) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return ui.saveMcpConfig(rawJson);
     }
 
     // Native-only helpers used while preparing the trusted app document.

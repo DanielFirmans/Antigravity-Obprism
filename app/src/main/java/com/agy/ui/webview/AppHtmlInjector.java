@@ -37,15 +37,22 @@ public final class AppHtmlInjector {
     }
 
     public static String buildUltraDesktopViewportContent(boolean fixedZoom, float fixedScale) {
+        return buildUltraDesktopViewportContent(fixedZoom, fixedScale, WebSettingsFactory.ULTRA_DESKTOP_WIDTH_PX);
+    }
+
+    public static String buildUltraDesktopViewportContent(boolean fixedZoom, float fixedScale,
+                                                          int viewportWidthPx) {
+        int width = viewportWidthPx > 0 ? viewportWidthPx : WebSettingsFactory.ULTRA_DESKTOP_WIDTH_PX;
+        String scaleStr = String.format(Locale.US, "%.4f", fixedScale);
         if (fixedZoom) {
-            String scaleStr = String.format(Locale.US, "%.4f", fixedScale);
-            return "width=" + WebSettingsFactory.ULTRA_DESKTOP_WIDTH_PX
+            return "width=" + width
                     + ", initial-scale=" + scaleStr
                     + ", minimum-scale=" + scaleStr
                     + ", maximum-scale=" + scaleStr
                     + ", user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content";
         }
-        return "width=" + WebSettingsFactory.ULTRA_DESKTOP_WIDTH_PX
+        return "width=" + width
+                + ", initial-scale=" + scaleStr
                 + ", viewport-fit=cover, interactive-widget=resizes-content";
     }
 
@@ -57,15 +64,24 @@ public final class AppHtmlInjector {
     public static String inject(String html, AndroidBridge bridge, ThemeManager theme,
                                 boolean ultraDesktop) {
         boolean fixedZoom = bridge != null && bridge.isUltraDesktopFixedZoom();
-        return inject(html, bridge, theme, ultraDesktop, fixedZoom, 0.3611f);
+        int width = WebSettingsFactory.ULTRA_DESKTOP_WIDTH_PX;
+        return inject(html, bridge, theme, ultraDesktop, fixedZoom, 0.3611f, width);
     }
 
     public static String inject(String html, AndroidBridge bridge, ThemeManager theme,
                                 boolean ultraDesktop, boolean fixedZoom, float fixedScale) {
+        return inject(html, bridge, theme, ultraDesktop, fixedZoom, fixedScale,
+                WebSettingsFactory.ULTRA_DESKTOP_WIDTH_PX);
+    }
+
+    public static String inject(String html, AndroidBridge bridge, ThemeManager theme,
+                                boolean ultraDesktop, boolean fixedZoom, float fixedScale,
+                                int viewportWidthPx) {
         boolean needViewportMetaInBoot = false;
+        int targetWidth = viewportWidthPx > 0 ? viewportWidthPx : WebSettingsFactory.ULTRA_DESKTOP_WIDTH_PX;
         String viewportMeta = ultraDesktop
                 ? "<meta name=\"viewport\" content=\""
-                        + buildUltraDesktopViewportContent(fixedZoom, fixedScale) + "\" />"
+                        + buildUltraDesktopViewportContent(fixedZoom, fixedScale, targetWidth) + "\" />"
                 : "";
         if (ultraDesktop) {
             Matcher m = VIEWPORT_META_PATTERN.matcher(html);
@@ -99,6 +115,7 @@ public final class AppHtmlInjector {
                     + "window.__AG_ULTRA_DESKTOP__=" + (ultraDesktop ? "true" : "false") + ";"
                     + "window.__AG_ULTRA_DESKTOP_FIXED_ZOOM__="
                     + (ultraDesktop && fixedZoom ? "true" : "false") + ";"
+                    + "window.__AG_ULTRA_DESKTOP_WIDTH__=" + targetWidth + ";"
                     + (ultraDesktop ? "document.documentElement.classList.add('ag-ultra-desktop');" : "")
                     + "window.AndroidBridge=window.Android;"
                     + "window.dialog={showOpenDialog:function(){return new Promise(function(resolve){window.__onDirectoryPicked=function(path){resolve(path);};if(window.Android&&typeof window.Android.openDirectoryPicker==='function'){window.Android.openDirectoryPicker();}else{resolve(null);}});}};"

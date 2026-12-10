@@ -65,11 +65,13 @@ public final class WebViewHost {
             public void onLayoutChange(View v, int left, int top, int right, int bottom,
                                        int oldLeft, int oldTop, int oldRight, int oldBottom) {
                 int newWidth = right - left;
+                int newHeight = bottom - top;
                 int oldWidth = oldRight - oldLeft;
-                if (newWidth > 0 && newWidth != oldWidth
-                        && DesktopModePrefs.isUltraDesktopMode(context)
-                        && DesktopModePrefs.isUltraDesktopFixedZoom(context)) {
-                    syncUltraDesktopFixedViewport(newWidth);
+                int oldHeight = oldBottom - oldTop;
+                if (newWidth > 0 && newHeight > 0
+                        && (newWidth != oldWidth || (newWidth > newHeight) != (oldWidth > oldHeight))
+                        && DesktopModePrefs.isUltraDesktopMode(context)) {
+                    syncUltraDesktopViewport(newWidth, newHeight);
                 }
             }
         });
@@ -154,16 +156,39 @@ public final class WebViewHost {
         });
     }
 
-    private void syncUltraDesktopFixedViewport(int widthPx) {
-        float scale = WebSettingsFactory.computeUltraDesktopScaleForWidthPx(context, widthPx);
-        final String content = AppHtmlInjector.buildUltraDesktopViewportContent(true, scale);
+    public int getUltraDesktopLandscapeWidth() {
+        return DesktopModePrefs.getUltraDesktopLandscapeWidth(context);
+    }
+
+    public void setUltraDesktopLandscapeWidth(int width) {
+        DesktopModePrefs.setUltraDesktopLandscapeWidth(context, width);
+        if (!DesktopModePrefs.isUltraDesktopMode(context)) {
+            return;
+        }
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                WebSettingsFactory.applyViewportMode(
+                        webView, DesktopModePrefs.isDesktopMode(context), true,
+                        DesktopModePrefs.isUltraDesktopFixedZoom(context));
+                loadApp();
+            }
+        });
+    }
+
+    private void syncUltraDesktopViewport(int widthPx, int heightPx) {
+        final int viewportWidth = WebSettingsFactory.computeUltraDesktopViewportWidth(context, widthPx, heightPx);
+        float scale = WebSettingsFactory.computeUltraDesktopScaleForViewport(context, widthPx, viewportWidth);
+        boolean fixedZoom = DesktopModePrefs.isUltraDesktopFixedZoom(context);
+        final String content = AppHtmlInjector.buildUltraDesktopViewportContent(fixedZoom, scale, viewportWidth);
         webView.post(new Runnable() {
             @Override
             public void run() {
                 if (webView == null) {
                     return;
                 }
-                String js = "(function(){var m=document.querySelector('meta[name=\"viewport\"]');"
+                String js = "(function(){window.__AG_ULTRA_DESKTOP_WIDTH__=" + viewportWidth + ";"
+                        + "var m=document.querySelector('meta[name=\"viewport\"]');"
                         + "if(m)m.setAttribute('content'," + JSONObject.quote(content) + ");})();";
                 try {
                     webView.evaluateJavascript(js, null);

@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 public final class CoreServerService extends Service {
 
     private static final String TAG = "CoreServer";
+    public static final String ACTION_RESTART_CORE = "com.agy.ACTION_RESTART_CORE";
 
     private RuntimeManager runtime;
     private WakeLockHolder wakeLock;
@@ -29,10 +30,12 @@ public final class CoreServerService extends Service {
     private com.agy.gateway.SystemGatewayServer gatewayServer;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean destroyed;
+    private boolean initialStart = true;
 
     @Override
     public void onCreate() {
         super.onCreate();
+        initialStart = true;
         runtime = new RuntimeManager(this);
         logBuffer = new com.agy.log.LogRingBuffer();
         gatewayServer = new com.agy.gateway.SystemGatewayServer(this, logBuffer, com.agy.BuildConfig.GATEWAY_PORT);
@@ -164,6 +167,13 @@ public final class CoreServerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        boolean isFreshCreate = initialStart;
+        initialStart = false;
+        if (!isFreshCreate && intent != null && ACTION_RESTART_CORE.equals(intent.getAction())
+                && supervisor != null) {
+            Log.i(TAG, "Restarting core process on request (account switch / reload)");
+            supervisor.restart();
+        }
         return START_STICKY;
     }
 

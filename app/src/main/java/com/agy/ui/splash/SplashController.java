@@ -65,8 +65,9 @@ public final class SplashController {
 
     /** Show the animated loading splash again (startup or post-restart ready). */
     public void showLoading() {
+        boolean wasDismissed = dismissed;
         setVisible();
-        if (mode != MODE_LOADING) {
+        if (mode != MODE_LOADING || wasDismissed) {
             mode = MODE_LOADING;
             SplashLoadingHtml.load(view, foreground(), background());
         }
@@ -105,6 +106,7 @@ public final class SplashController {
 
     public void setVisible() {
         dismissed = false;
+        view.animate().cancel();
         view.setAlpha(1f);
         if (view.getVisibility() != View.VISIBLE) {
             view.setVisibility(View.VISIBLE);

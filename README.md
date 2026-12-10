@@ -45,7 +45,8 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 
 * **Modular Core:** Clean separation into 6 standalone subsystems (`modules/*`) with independent test suites.
 * **Native Splash:** Canvas-based dot animation saving ~40 MB RAM with instant startup.
-* **Desktop Mode, Ultra Desktop Mode, Fullscreen & Keep Screen On:** Instant toggles in Appearance settings for tablets/DeX viewports, a wide PC-like **Ultra Desktop Mode** (1080px layout viewport auto-scaled to fit phone screens with a **Fixed Zoom** vs **Auto/Pinch Zoom** toggle), game-style **Immersive Sticky Fullscreen Mode** (hides status/navigation bars + display cutout edge-to-edge + 2-swipe gesture exit guard, enabled by default), and keeping the device display awake (`FLAG_KEEP_SCREEN_ON`).
+* **Multi-Account Switcher & Custom MCP Manager:** Token-gated native account vault (`<filesDir>/.gemini/agy-accounts/`) with fast 3-dot (`⋮`) action menu & Google Pro switching + live `language_server` warm restart, non-revoking `+ Add Google Account`, built-in Custom MCP editor (Local `stdio`, Remote `serverUrl` + `headers`, Raw `mcp_config.json`) with `⋮` server menu and live `RefreshMcpServers` reload, and removal of the model selector upgrade upsell footer below `View Usage`.
+* **Desktop Mode, Ultra Desktop Mode, Fullscreen & Keep Screen On:** Instant toggles in Appearance settings for tablets/DeX viewports, a wide PC-like **Ultra Desktop Mode** (1080px portrait layout viewport + customizable `1280px`–`2240px` landscape width, default `1600px`, with **Fixed Zoom** vs **Auto/Pinch Zoom** toggle), game-style **Immersive Sticky Fullscreen Mode** (hides status/navigation bars + display cutout edge-to-edge + 2-swipe gesture exit guard, enabled by default), and keeping the device display awake (`FLAG_KEEP_SCREEN_ON`).
 * **Obsidian Prism UI Integration (Core 2.38.0 / v2.7.9):** Precompiled browser channels + mobile-first Android WebView bridge (`obsidian_prism_android.js`) tuned for mobile performance (`performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, zero-WebGL default with static CSS home glow, idle-deferred Prism Dock drawer from top-right header trigger `△`, direct GPU `WebView` `LAYER_TYPE_NONE`), classic centered greeting home layout (`homeLayout: classic`), Effort Slider, and full coexistence with `Desktop Mode` and `Keep Screen On`.
 * **Universal ARMv8.0-A Support:** Built-in transparent atomic & SIMD emulation (`liblse_compat.so`) for older CPUs.
 * **Background Micro-Daemon:** Ultra-lightweight `agy-daemon` (<10 MB RAM) with cron scheduler, file watcher, and AI task queue.
@@ -57,7 +58,7 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 * **Autonomous Agent:** Plans tasks, edits code across project trees, executes shell tools, and fixes build errors.
 * **Elevated Control (Shizuku):** Direct ADB-level operations (`uid=2000`) without root for package installs and system diagnostics.
 * **Built-in `pkg` Manager:** Fast package manager installing development runtimes (`git`, `python`, `node`, `clang`) from Termux repos.
-* **Adaptive Viewports:** Seamless touch-first mobile UI with optional Desktop Mode and wide 1080px PC-like Ultra Desktop Mode (selectable Fixed Zoom or Auto/Pinch Zoom).
+* **Adaptive Viewports:** Seamless touch-first mobile UI with optional Desktop Mode and wide PC-like Ultra Desktop Mode (`1080px` portrait / `1280px`–`2240px` customizable landscape width, with selectable Fixed Zoom or Auto/Pinch Zoom).
 * **In-Place Upgrades:** Consistent keystore guarantees updating APKs without losing sessions or workspace data.
 
 ---

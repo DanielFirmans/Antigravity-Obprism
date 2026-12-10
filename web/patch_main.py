@@ -92,14 +92,52 @@ def patch_main(file_path):
         files_btn_patched = True
         print("[web-patch] Injected Files button into built-in interactive folder picker modal")
 
+    # Remove Model Selector upgrade prompt / footer below "View Usage" while keeping "View Usage" intact.
+    upgrade_footer_patched = False
+    if "model-selector-plan-footer" in content:
+        foot_idx = content.find("model-selector-plan-footer")
+        f_start = max(0, foot_idx - 900)
+        f_end = min(len(content), foot_idx + 650)
+        f_win = content[f_start:f_end]
+
+        f_win, n_top_sep = re.subn(
+            r'\(([A-Za-z0-9_$]+)\|\|([A-Za-z0-9_$]+)\|\|([A-Za-z0-9_$]+)\|\|([A-Za-z0-9_$]+)\)&&(?=[A-Za-z0-9_$]+\.createElement\([A-Za-z0-9_$]+,\s*null\))',
+            r'(\1||\2||\3)&&',
+            f_win,
+            count=1,
+        )
+        f_win, n_footer = re.subn(
+            r'([A-Za-z0-9_$]+)&&\(([A-Za-z0-9_$]+)\|\|([A-Za-z0-9_$]+)\)&&([A-Za-z0-9_$]+)\.createElement\([A-Za-z0-9_$]+,\s*null\),\s*\1&&\4\.createElement\([A-Za-z0-9_$]+,\s*\{upgrade:\1,surface:"plan_footer",testId:"model-selector-plan-footer"\}\)',
+            'null,null',
+            f_win,
+            count=1,
+        )
+        f_win, n_sticky = re.subn(
+            r'([A-Za-z0-9_$]+)&&(?=[A-Za-z0-9_$]+\.createElement\("div",\{className:"sticky bottom-0 z-10"\}\))',
+            '!1&&',
+            f_win,
+            count=1,
+        )
+        if n_footer != 1:
+            print(
+                f"[web-patch] failed to remove model-selector-plan-footer cleanly "
+                f"(top_sep={n_top_sep}, footer={n_footer}, sticky={n_sticky})",
+                file=sys.stderr,
+            )
+            return False
+        content = content[:f_start] + f_win + content[f_end:]
+        upgrade_footer_patched = True
+        print("[web-patch] Removed model selector upgrade footer below View Usage")
+
     if (
         ("Desktop Mode" in content or "ag_desktop_mode" in content)
         and ("Ultra Desktop Mode" in content or "ag_ultra_desktop_mode" in content)
         and ("Ultra Desktop: Fixed Zoom" in content or "ag_ultra_desktop_fixed_zoom" in content)
+        and ("Ultra Desktop: Landscape Width" in content or "ag_ultra_desktop_landscape_width" in content)
         and ("Fullscreen Mode" in content or "ag_fullscreen_mode" in content)
         and ("Keep Screen On" in content or "ag_keep_screen_on" in content)
     ):
-        if folder_patched or files_btn_patched:
+        if folder_patched or files_btn_patched or upgrade_footer_patched:
             with open(file_path, "w", encoding="utf-8") as f:
                 f.write(content)
         print("[web-patch] Appearance toggles already present in main.js")
@@ -153,6 +191,14 @@ def patch_main(file_path):
         f"var onUltraDesktopFixedZoomToggle=(0,{react_id}.useCallback)(v=>{{"
         "setIsUltraDesktopFixedZoom(v);try{localStorage.setItem('ag_ultra_desktop_fixed_zoom',String(v));"
         "if(window.Android&&typeof window.Android.setUltraDesktopFixedZoom==='function')window.Android.setUltraDesktopFixedZoom(v)}catch(_){}},[]);"
+        "var ultraWidthOptions=[1280,1440,1600,1920,2240];"
+        "var resolveUltraWidth=v=>v===1280?\"1280px (Compact)\":v===1440?\"1440px (PC)\":v===1600?\"1600px (Wide)\":v===1920?\"1920px (Full HD)\":\"2240px (Ultra Wide)\";"
+        f"var [ultraDesktopWidth,setUltraDesktopWidth]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.getUltraDesktopLandscapeWidth==='function')return window.Android.getUltraDesktopLandscapeWidth();"
+        "var s=parseInt(localStorage.getItem('ag_ultra_desktop_landscape_width')||'',10);return ultraWidthOptions.indexOf(s)!==-1?s:1600}catch(_){return 1600}});"
+        f"var onUltraDesktopWidthChange=(0,{react_id}.useCallback)(v=>{{"
+        "var n=ultraWidthOptions.indexOf(v)!==-1?v:1600;setUltraDesktopWidth(n);try{localStorage.setItem('ag_ultra_desktop_landscape_width',String(n));"
+        "if(window.Android&&typeof window.Android.setUltraDesktopLandscapeWidth==='function')window.Android.setUltraDesktopLandscapeWidth(n)}catch(_){}},[]);"
         f"var [isFullscreen,setIsFullscreen]=(0,{react_id}.useState)(()=>{{"
         "try{if(window.Android&&typeof window.Android.isFullscreenMode==='function')return window.Android.isFullscreenMode();"
         "var s=localStorage.getItem('ag_fullscreen_mode');return s===null?!0:s==='true'}catch(_){return !0}});"
@@ -195,15 +241,26 @@ def patch_main(file_path):
         print("[web-patch] failed to detect SettingItem / Switch components", file=sys.stderr)
         return False
 
+    select_m = re.search(
+        r'([A-Za-z0-9_$]+)\.createElement\(([A-Za-z0-9_$]+),\{label:"Font size"',
+        content[max(0, theme_idx - 100):min(len(content), theme_idx + 1500)],
+    )
+    if not select_m:
+        print("[web-patch] failed to detect Select dropdown component (GU)", file=sys.stderr)
+        return False
+    select_comp = select_m.group(2)
+
     orig_theme = theme_match.group(0)
     injected_theme = (
         orig_theme
         + f',{react_id}.createElement({item_comp},{{label:"Desktop Mode",description:"Use desktop viewport and user agent for the workspace",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isDesktop,onCheckedChange:onDesktopToggle}})}})'
-        + f',{react_id}.createElement({item_comp},{{label:"Ultra Desktop Mode",description:"Wide PC-like desktop workspace (1080px viewport) with scaled-down elements",'
+        + f',{react_id}.createElement({item_comp},{{label:"Ultra Desktop Mode",description:"Wide PC-like desktop workspace (1080px portrait / customizable wide landscape) with scaled-down elements",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isUltraDesktop,onCheckedChange:onUltraDesktopToggle}})}})'
         + f',{react_id}.createElement({item_comp},{{label:"Ultra Desktop: Fixed Zoom",description:"Lock zoom while typing prompts (ON = fixed, OFF = auto-zoom & pinch zoom)",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isUltraDesktopFixedZoom,onCheckedChange:onUltraDesktopFixedZoomToggle}})}})'
+        + f',{react_id}.createElement({select_comp},{{label:"Ultra Desktop: Landscape Width",description:"Landscape viewport width (portrait stays 1080px). Larger = smaller, wider PC UI.",'
+        + 'value:resolveUltraWidth(ultraDesktopWidth),options:ultraWidthOptions,displayResolver:resolveUltraWidth,onSelect:onUltraDesktopWidthChange,nativeOnMobile:!0})'
         + f',{react_id}.createElement({item_comp},{{label:"Fullscreen Mode",description:"Hide status and navigation bars with 2-swipe gesture guard like games",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isFullscreen,onCheckedChange:onFullscreenToggle}})}})'
         + f',{react_id}.createElement({item_comp},{{label:"Keep Screen On",description:"Keep the device screen awake while Antigravity is open",'
@@ -216,7 +273,7 @@ def patch_main(file_path):
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-    print("[web-patch] Successfully patched Desktop Mode, Ultra Desktop Mode, Fixed Zoom, Fullscreen Mode, and Keep Screen On toggles into main.js")
+    print("[web-patch] Successfully patched Desktop Mode, Ultra Desktop Mode, Fixed Zoom, Landscape Width, Fullscreen Mode, and Keep Screen On into main.js")
     return True
 
 if __name__ == "__main__":

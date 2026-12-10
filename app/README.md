@@ -23,7 +23,7 @@ graph TD
 
     subgraph Bridge_Layer ["Bridge & Security"]
         MA --> AB["AndroidBridge (JavascriptInterface 'Android')"]
-        AB --> UB["UiBridge (onUiReady, fatal errors, desktop/ultra-desktop mode, fullscreen, keep screen on)"]
+        AB --> UB["UiBridge (onUiReady, fatal errors, accounts/MCP, desktop/ultra-desktop, fullscreen, keep screen on)"]
         AB --> TB["ThemeBridge (Синхронизация тем)"]
         AB --> EB["EngineBridge (Статус и параметры ядра)"]
         AB --> ECJ["EngineConfigJson (Сериализация конфигурации)"]
@@ -82,6 +82,7 @@ graph TD
 - **`CoreProcessSupervisor`**:
   - Запускает ядро в выделенном рабочем потоке (`CoreServerThread`).
   - Непрерывно стримит объединенный поток stdout/stderr в `files/logs/core.log` и кольцевой буфер `LogRingBuffer`.
+  - Поддерживает мягкий горячий перезапуск `restart()` (через `CoreServiceLauncher.restartCore()` / action `com.agy.ACTION_RESTART_CORE` в `CoreServerService`) без срабатывания счетчика аварий и без перезапуска всего приложения при переключении Google-аккаунта.
   - Реализует политику самовосстановления (`CoreRestartPolicy`): экспоненциальный backoff при неожиданном падении (до 3 перезапусков). Если ядро проработало стабильно более 60 секунд (`SUSTAINED_READY_MS`), счетчик падений обнуляется.
   - При фатальных ошибках фиксирует детальный стек в `CrashRecorder`.
 - **`CoreReadyProbe`**:
@@ -108,8 +109,8 @@ graph TD
   - Перехватывает локальные HTTP-запросы sidecar-фреймов (`http://localhost:<port>` / `http://127.0.0.1:<port>`, кроме портов ядра и `SystemGatewayServer`), сохраняет токен из `?token=...` для порта и проксирует последующие `GET`/`HEAD`-запросы с заголовком `X-Sidecar-Token`, решая проблему блокировки cross-site cookie в WebView.
 - **`AppHtmlInjector` и `AppLoader` (`DesktopModePrefs`)**:
   - Внедряет в `<head>` веб-бандла строгую директиву Content-Security-Policy (CSP).
-  - Инициализирует глобальные объекты `window.__APP_CONFIG__`, `window.__AG_ENDPOINTS__`, `window.__AG_CSRF__`, `__AG_ULTRA_DESKTOP__`, `__AG_ULTRA_DESKTOP_FIXED_ZOOM__` и одноразовый криптографический токен `blobBridgeToken`.
-  - При активном режиме **Ultra Desktop Mode** (`ultra_desktop_mode` в `DesktopModePrefs`) заменяет `<meta name="viewport">` на ширину `1080px`, включает `NORMAL` layout algorithm + `textZoom=100` + `-webkit-text-size-adjust: 100%` против font-boosting и поддерживает переключатель `ultra_desktop_fixed_zoom` (**ON**: фиксированный масштаб `widthDp / 1080` c `user-scalable=no` и живым пересчетом при смене ширины экрана, предотвращающий авто-зум при фокусе поля ввода; **OFF**: свободный pinch-zoom и авто-зум). Документ перезагружается через `loadDataWithBaseURL` с уникальным `vp`-параметром для чистого переключения масштаба.
+  - Инициализирует глобальные объекты `window.__APP_CONFIG__`, `window.__AG_ENDPOINTS__`, `window.__AG_CSRF__`, `__AG_ULTRA_DESKTOP__`, `__AG_ULTRA_DESKTOP_FIXED_ZOOM__`, `__AG_ULTRA_DESKTOP_WIDTH__` и одноразовый криптографический токен `blobBridgeToken`.
+  - При активном режиме **Ultra Desktop Mode** (`ultra_desktop_mode` в `DesktopModePrefs`) заменяет `<meta name="viewport">` на ширину `1080px` в портретном режиме и выбранную ширину `ultra_desktop_landscape_width` (`1280`–`2240`, по умолчанию `1600`) в ландшафтном режиме (`WebSettingsFactory.computeUltraDesktopViewportWidth`), включает `NORMAL` layout algorithm + `textZoom=100` + `-webkit-text-size-adjust: 100%` против font-boosting и поддерживает переключатель `ultra_desktop_fixed_zoom` (**ON**: фиксированный масштаб `widthDp / viewportWidth` c `user-scalable=no` и живым пересчетом в `WebViewHost.syncUltraDesktopViewport()` при смене ширины/ориентации, предотвращающий авто-зум при фокусе поля ввода; **OFF**: свободный pinch-zoom и авто-зум). Документ перезагружается через `loadDataWithBaseURL` с уникальным `vp`/`vw`-параметром для чистого переключения масштаба.
 - **Файловый пикер и загрузки (`FileDownloader`)**:
   - Обрабатывает загрузки обычных файлов и Base64 Blobs (`saveBlob`).
   - Поддерживает выбор файлов и папок через Storage Access Framework (SAF) и сохранение персистентных разрешений (`takePersistableUriPermission`).
@@ -139,9 +140,12 @@ graph TD
 
 Класс `AndroidBridge` предоставляет минимальный, жестко изолированный интерфейс для фронтенда (`@JavascriptInterface`).
 
-- **Защита от сторонних фреймов:** Опасные операции (`onUiReady`, `onUiError`, `saveBlob`) требуют передачи криптографического токена `blobBridgeToken`, известного только доверенному верхнеуровневому документу. Сравнение токенов производится через `MessageDigest.isEqual` во избежание timing-атак.
+- **Защита от сторонних фреймов:** Привилегированные операции (`onUiReady`, `onUiError`, `saveBlob`, `listSavedAccounts`, `switchAccount`, `addNewAccount`, `removeSavedAccount`, `updateSavedAccountMeta`, `readMcpConfig`, `saveMcpConfig`) требуют передачи криптографического токена `blobBridgeToken`, известного только доверенному верхнеуровневому документу. Сравнение токенов производится через `MessageDigest.isEqual` во избежание timing-атак.
+- **Хранилище нескольких аккаунтов (`AccountVault`) и конфиг MCP (`McpConfigStore`):**
+  - `AccountVault` хранит снимки OAuth-токенов в приватном каталоге `<filesDir>/.gemini/agy-accounts/` (права `0600`), никогда не отдает raw-токены в JavaScript (только безопасные метаданные `id, email, label, plan, active, updatedAt`) и позволяет переключаться между аккаунтами Google Pro без отзыва токенов на серверах Google.
+  - `McpConfigStore` выполняет атомарное чтение/валидацию/запись `<filesDir>/.gemini/config/mcp_config.json` для локальных `stdio`, удаленных `serverUrl` и raw JSON серверов MCP.
 - **UI-настройки активности (`DesktopModePrefs`, `FullscreenPrefs`/`FullscreenController`, `KeepScreenOnPrefs` / `UiBridge`):**
-  - `MainActivity` и `WebViewHost` сохраняют настройки `desktop_mode`, `ultra_desktop_mode`, `ultra_desktop_fixed_zoom`, `fullscreen_mode` (по умолчанию `true`) и `keep_screen_on` в `SharedPreferences` (`agy_prefs`).
+  - `MainActivity` и `WebViewHost` сохраняют настройки `desktop_mode`, `ultra_desktop_mode`, `ultra_desktop_fixed_zoom`, `ultra_desktop_landscape_width` (по умолчанию `1600`), `fullscreen_mode` (по умолчанию `true`) и `keep_screen_on` в `SharedPreferences` (`agy_prefs`).
   - `FullscreenController` реализует игровой режим **Immersive Sticky Fullscreen** (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` / `SYSTEM_UI_FLAG_IMMERSIVE_STICKY`, расширяет отображение в вырез экрана `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` на API 28+, защищает от случайного выхода с одного свайпа, корректно применяет нижний отступ `WindowInsets.Type.ime()` под клавиатуру и синхронизирован с `ActivityPainter` через `setSystemBarsAppearance` на API 30+).
   - `WebSettingsFactory.applyViewportMode()` управляет профилем User-Agent/Viewport, а `KeepScreenOnPrefs` контролирует `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON`.
 - **Изоляция:** Из интерфейса `AndroidBridge` исключен доступ к выполнению шелла, отправке произвольных нотификаций и прямому доступу к Shizuku. Все привилегированные операции вынесены в локальный шлюз `SystemGatewayServer`.

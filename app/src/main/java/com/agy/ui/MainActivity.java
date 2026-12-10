@@ -26,6 +26,7 @@ import java.util.List;
 import com.agy.bridge.AndroidBridge;
 import com.agy.core.CoreRuntimeState;
 import com.agy.core.CoreServiceLauncher;
+import com.agy.oauth.AccountVault;
 import com.agy.oauth.OAuthManager;
 import com.agy.oauth.OAuthTokenStore;
 import com.agy.runtime.RuntimeManager;
@@ -215,7 +216,65 @@ public class MainActivity extends Activity
     /** Idempotent; called by AndroidBridge.onUiReady() on the main thread. */
     public void dismissSplash() {
         Log.i(TAG, "dismissSplash: fading out splashView (280ms)");
+        AccountVault.syncActiveAccount(this);
         splash.dismiss();
+    }
+
+    public void restartCoreForAccountChange() {
+        CoreRuntimeState.serverUrl = null;
+        CoreRuntimeState.lastError = null;
+        CoreRuntimeState.restarting = true;
+        appLoaded = false;
+        splashDeadline = System.currentTimeMillis() + SPLASH_TIMEOUT_MS;
+        if (splash != null) {
+            splash.clearFatal();
+            splash.showLoading();
+        }
+        try {
+            CoreServiceLauncher.restartCore(this);
+        } catch (Exception e) {
+            showFatalError("cannot restart core: "
+                    + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            return;
+        }
+        handler.removeCallbacks(pollServer);
+        handler.post(pollServer);
+    }
+
+    public String listSavedAccountsJson() {
+        return AccountVault.listAccountsJson(this);
+    }
+
+    public String switchSavedAccount(String accountId) {
+        String res = AccountVault.switchAccount(this, accountId);
+        if (res.contains("\"ok\":true")) {
+            runOnUiThread(this::restartCoreForAccountChange);
+        }
+        return res;
+    }
+
+    public String addNewAccount() {
+        String res = AccountVault.prepareAddAccount(this);
+        if (res.contains("\"ok\":true")) {
+            runOnUiThread(this::restartCoreForAccountChange);
+        }
+        return res;
+    }
+
+    public String removeSavedAccount(String accountId) {
+        return AccountVault.removeAccount(this, accountId);
+    }
+
+    public String updateSavedAccountMeta(String accountId, String label, String plan) {
+        return AccountVault.updateAccountMeta(this, accountId, label, plan);
+    }
+
+    public String readMcpConfigJson() {
+        return McpConfigStore.readConfigJson(this);
+    }
+
+    public String saveMcpConfigJson(String rawJson) {
+        return McpConfigStore.saveConfigJson(this, rawJson);
     }
 
     public boolean isDesktopMode() {
@@ -255,6 +314,20 @@ public class MainActivity extends Activity
             webViewHost.setUltraDesktopFixedZoom(fixed);
         } else {
             DesktopModePrefs.setUltraDesktopFixedZoom(this, fixed);
+        }
+    }
+
+    public int getUltraDesktopLandscapeWidth() {
+        return webViewHost != null
+                ? webViewHost.getUltraDesktopLandscapeWidth()
+                : DesktopModePrefs.getUltraDesktopLandscapeWidth(this);
+    }
+
+    public void setUltraDesktopLandscapeWidth(int width) {
+        if (webViewHost != null) {
+            webViewHost.setUltraDesktopLandscapeWidth(width);
+        } else {
+            DesktopModePrefs.setUltraDesktopLandscapeWidth(this, width);
         }
     }
 
@@ -373,6 +446,7 @@ public class MainActivity extends Activity
         super.onResume();
         activityResumed = true;
         activeActivity = this;
+        AccountVault.syncActiveAccount(this);
         applyKeepScreenOn(isKeepScreenOn());
         applyFullscreenMode(isFullscreenMode());
         if (webViewHost != null) {

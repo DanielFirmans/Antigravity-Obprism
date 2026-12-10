@@ -82,16 +82,18 @@ web/
 │       ├── touch_model_menu.js
 │       ├── theme_sync.js
 │       ├── startup_ready.js
-│       └── obsidian_prism_android.js
+│       ├── obsidian_prism_android.js
+│       └── account_mcp_manager.js
 │   └── obsidian-prism/           # Прекомпилированные каналы Obsidian Prism v1.0.9 (`ch1`..`ch26` + `manifest.json`)
 ├── src/                          # Модульные исходники фрагментов бандлов
 │   ├── boot/                     # Фрагменты раннего старта
 │   ├── core/                     # Фрагменты ядра моста (namespace, csrf, fetch, ...)
 │   ├── obsidian_prism/dist/      # Собранные каналы Obsidian Prism (из tools/build_obsidian_prism.mjs)
-│   └── patches/                  # Фрагменты функциональных патчей (включая `obsidian_prism/`)
+│   └── patches/                  # Фрагменты функциональных патчей (`obsidian_prism/`, `account_mcp_manager/`, ...)
 └── tests/
     ├── selftest.sh               # Тест сборки и проверки целостности исходников
     ├── test_stream_recovery.js   # Тест восстановления SSE/ConnectRPC стримов
+    ├── account_mcp_manager.test.mjs # Интеграционные тесты multi-account и Custom MCP менеджера
     └── obsidian_prism_android.test.mjs # Интеграционные тесты адаптера Obsidian Prism
 ```
 
@@ -119,6 +121,7 @@ web/
 | **`patches/theme_sync.js`** | IIFE | ~4.7 KB | MutationObserver за классами `<html>`/`<body>` и передача смены темы в нативный Android. |
 | **`patches/startup_ready.js`** | IIFE | ~4.7 KB | Детектор первого полезного рендера DOM и перехватчик JS-ошибок для `AndroidBridge`. |
 | **`patches/obsidian_prism_android.js`** | IIFE | ~55 KB | Мобильный адаптер Obsidian Prism v1.0.9 для Android WebView (Core 2.38.0, профиль `performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, статичный CSS glow без WebGL, отложенная idle-загрузка Dock, `homeLayout: classic`, стилизация Dock / bottom-sheet, локальные RPC-шимы). |
+| **`patches/account_mcp_manager.js`** | IIFE | ~58 KB | Быстрое переключение нескольких Google-аккаунтов (`AccountVault`) с компактным меню действий `⋮` (`Switch`, `Label`, двухшаговое `Remove`), кнопка в хедере и Settings → Account, а также менеджер Custom MCP (Local `stdio`, Remote `serverUrl` + `headers`, Raw `mcp_config.json`) с меню `⋮` (`Enable`/`Disable`, `Edit`, `Delete`) и автообновлением через `RefreshMcpServers`. |
 | **`main.js`** | Raw + Patch | ~13.8 MB | Рабочий бандл React UI (Core 2.38.0), пропатченный скриптом `patch_main.py`. |
 
 ### Проверка валидности (Verification)
@@ -130,15 +133,16 @@ web/
 
 Скрипт [`patch_main.py`](patch_main.py) выполняет динамическую модификацию скомпилированного и обфусцированного бандла `main.js`:
 
-1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Ultra Desktop Mode"` / `"ag_ultra_desktop_mode"`, `"Ultra Desktop: Fixed Zoom"` / `"ag_ultra_desktop_fixed_zoom"`, `"Fullscreen Mode"` / `"ag_fullscreen_mode"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
-2. **Внедрение Appearance Toggles (Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Fullscreen Mode, Keep Screen On)**:
+1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Ultra Desktop Mode"` / `"ag_ultra_desktop_mode"`, `"Ultra Desktop: Fixed Zoom"` / `"ag_ultra_desktop_fixed_zoom"`, `"Ultra Desktop: Landscape Width"` / `"ag_ultra_desktop_landscape_width"`, `"Fullscreen Mode"` / `"ag_fullscreen_mode"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
+2. **Удаление апселла в селекторе моделей**: Патчер удаляет блок под `View Usage` (`model-selector-plan-footer` и sticky-баннер `"View plans"`), сохраняя сам пункт `View Usage` полностью работоспособным как в тарифе Ultra.
+3. **Внедрение Appearance Toggles & Selector (Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Ultra Desktop: Landscape Width, Fullscreen Mode, Keep Screen On)**:
    - Находится сигнатура хуков компонента Appearance:
      ```python
      hook_pattern = re.compile(r'(var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+=>\s*[A-Za-z0-9_$]+=>\{.*?\};)')
      ```
-   - Внедряются React-хуки `useState` и `useCallback` для `Desktop Mode` (`window.Android.isDesktopMode/setDesktopMode` + `ag_desktop_mode`), `Ultra Desktop Mode` (`window.Android.isUltraDesktopMode/setUltraDesktopMode` + `ag_ultra_desktop_mode`), `Ultra Desktop: Fixed Zoom` (`window.Android.isUltraDesktopFixedZoom/setUltraDesktopFixedZoom` + `ag_ultra_desktop_fixed_zoom`), `Fullscreen Mode` (`window.Android.isFullscreenMode/setFullscreenMode` + `ag_fullscreen_mode`) и `Keep Screen On` (`window.Android.isKeepScreenOn/setKeepScreenOn` + `ag_keep_screen_on`).
-   - Находится вызов `createElement` для секции `{label:"Theme"}` и сразу за ним инжектируются элементы настройки Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Fullscreen Mode и Keep Screen On с переключателями (`Switch`).
-3. **Монохроматизация логотипа Eza**:
+   - Внедряются React-хуки `useState` и `useCallback` для `Desktop Mode` (`window.Android.isDesktopMode/setDesktopMode` + `ag_desktop_mode`), `Ultra Desktop Mode` (`window.Android.isUltraDesktopMode/setUltraDesktopMode` + `ag_ultra_desktop_mode`), `Ultra Desktop: Fixed Zoom` (`window.Android.isUltraDesktopFixedZoom/setUltraDesktopFixedZoom` + `ag_ultra_desktop_fixed_zoom`), `Ultra Desktop: Landscape Width` (`window.Android.getUltraDesktopLandscapeWidth/setUltraDesktopLandscapeWidth`, опции `1280/1440/1600/1920/2240`, портрет остаётся `1080px`), `Fullscreen Mode` (`window.Android.isFullscreenMode/setFullscreenMode` + `ag_fullscreen_mode`) и `Keep Screen On` (`window.Android.isKeepScreenOn/setKeepScreenOn` + `ag_keep_screen_on`).
+   - Находится вызов `createElement` для секции `{label:"Theme"}` и компонент селектора `GU` (`{label:"Font size"}`), сразу за `{label:"Theme"}` инжектируются переключатели и выпадающий список `Ultra Desktop: Landscape Width`.
+4. **Монохроматизация логотипа Eza**:
    - Upstream-логотип Antigravity содержит жестко зашитый многоцветный SVG (`mask0_6153_71`).
    - Патчер заменяет тело компонента `var Eza=...` на монохромный плоский SVG, использующий CSS-токены `text-[#9AA0A6]` (тёмная тема) и `text-[#5F6368]` (светлая тема).
 
@@ -170,16 +174,25 @@ web/
 | `getTheme` | `() => string` | Возвращает текущую системную тему устройства. |
 | `isDesktopMode` | `() => boolean` | Проверяет, включен ли режим десктопного User-Agent / Viewport. |
 | `setDesktopMode`| `(enabled: boolean) => void` | Динамически переключает User-Agent и Viewport WebView между мобильным и десктопным режимами и перезагружает UI. |
-| `isUltraDesktopMode` | `() => boolean` | Проверяет, включен ли широкий ПК-режим `Ultra Desktop Mode` (1080px CSS viewport). |
-| `setUltraDesktopMode` | `(enabled: boolean) => void` | Включает или отключает широкий ПК-режим (1080px viewport), перезагружая HTML через `AppLoader`. |
+| `isUltraDesktopMode` | `() => boolean` | Проверяет, включен ли широкий ПК-режим `Ultra Desktop Mode` (`1080px` портрет / `ultra_desktop_landscape_width` ландшафт). |
+| `setUltraDesktopMode` | `(enabled: boolean) => void` | Включает или отключает широкий ПК-режим, перезагружая HTML через `AppLoader`. |
 | `isUltraDesktopFixedZoom` | `() => boolean` | Проверяет, заблокирован ли масштаб в `Ultra Desktop Mode` (ON по умолчанию — без авто-зума при вводе). |
 | `setUltraDesktopFixedZoom` | `(fixed: boolean) => void` | Переключает между фиксированным масштабом (`user-scalable=no`, без авто-зума) и свободным auto/pinch-зумом. |
+| `getUltraDesktopLandscapeWidth` | `() => number` | Возвращает ширину вьюпорта для ландшафтного Ultra Desktop (`1280`, `1440`, `1600`, `1920`, `2240`; по умолчанию `1600`). |
+| `setUltraDesktopLandscapeWidth` | `(width: number) => void` | Сохраняет выбранную ландшафтную ширину для Ultra Desktop и перезагружает вьюпорт при активном режиме. |
 | `isFullscreenMode` | `() => boolean` | Проверяет, включен ли игровой полноэкранный режим `Immersive Sticky Fullscreen` (ON по умолчанию). |
 | `setFullscreenMode` | `(enabled: boolean) => void` | Скрывает или показывает статус-бар и панель навигации/жестов с 2-свайповой защитой от случайного выхода. |
 | `isKeepScreenOn` | `() => boolean` | Проверяет, активен ли флаг удержания экрана включенным (`FLAG_KEEP_SCREEN_ON`). |
 | `setKeepScreenOn`| `(enabled: boolean) => void` | Включает или отключает удержание экрана включенным (`FLAG_KEEP_SCREEN_ON`) и сохраняет выбор в настройках. |
 | `openDirectoryPicker` | `() => void` | Запускает системный диалог выбора папки (SAF Document Tree) для открытия проекта. |
 | `saveBlob` | `(token, base64, filename, mime) => void` | Безопасное сохранение сгенерированных веб-интерфейсом блобов в хранилище `Downloads`. |
+| `listSavedAccounts` | `(token: string) => string` | Возвращает безопасный JSON со списком сохранённых Google-аккаунтов (без raw-токенов) и текущим активным профилем. |
+| `switchAccount` | `(token, accountId) => string` | Бэкапит текущий токен в `AccountVault`, активирует выбранный аккаунт и выполняет тёплый рестарт ядра. |
+| `addNewAccount` | `(token: string) => string` | Сохраняет текущий аккаунт в хранилище, сбрасывает активный токен без отзыва на сервере и перезапускает ядро для входа в новый аккаунт. |
+| `removeSavedAccount` | `(token, accountId) => string` | Удаляет неактивный снимок аккаунта из хранилища `agy-accounts`. |
+| `updateSavedAccountMeta` | `(token, accountId, label, plan) => string` | Сохраняет пользовательскую метку (`label`) и/или тариф (`plan`) для аккаунта. |
+| `readMcpConfig` | `(token: string) => string` | Читает `~/.gemini/config/mcp_config.json` через `McpConfigStore`. |
+| `saveMcpConfig` | `(token, rawJson) => string` | Валидирует и атомарно записывает `~/.gemini/config/mcp_config.json`. |
 
 ---
 

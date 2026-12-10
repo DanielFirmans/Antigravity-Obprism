@@ -46,15 +46,18 @@ public final class AppLoader {
         boolean desktop = DesktopModePrefs.isDesktopMode(context);
         boolean ultraDesktop = DesktopModePrefs.isUltraDesktopMode(context);
         boolean fixedZoom = DesktopModePrefs.isUltraDesktopFixedZoom(context);
-        float fixedScale = WebSettingsFactory.computeUltraDesktopScale(context, webView);
+        int widthPx = webView != null ? webView.getWidth() : 0;
+        int heightPx = webView != null ? webView.getHeight() : 0;
+        int viewportWidth = WebSettingsFactory.computeUltraDesktopViewportWidth(context, widthPx, heightPx);
+        float fixedScale = WebSettingsFactory.computeUltraDesktopScaleForViewport(context, widthPx, viewportWidth);
         WebSettingsFactory.applyViewportMode(webView, desktop, ultraDesktop, fixedZoom);
         String origin = "https://127.0.0.1:" + port + "/";
         String vpParam = ultraDesktop
-                ? (fixedZoom ? "&vp=ultra-fixed" : "&vp=ultra-zoom")
+                ? ((fixedZoom ? "&vp=ultra-fixed" : "&vp=ultra-zoom") + "&vw=" + viewportWidth)
                 : (desktop ? "&vp=desktop" : "&vp=mobile");
         String historyUrl = origin + "?hostTheme=" + hostTheme + vpParam;
         webView.loadDataWithBaseURL(origin,
-                AppHtmlInjector.inject(html, bridge, theme, ultraDesktop, fixedZoom, fixedScale),
+                AppHtmlInjector.inject(html, bridge, theme, ultraDesktop, fixedZoom, fixedScale, viewportWidth),
                 "text/html", "UTF-8", historyUrl);
     }
 }

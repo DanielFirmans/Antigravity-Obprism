@@ -65,3 +65,10 @@ src/patches/obsidian_prism/channels.js
 src/patches/obsidian_prism/bridge-shim.js
 src/patches/obsidian_prism/mobile-ui.js
 src/patches/obsidian_prism/boot.js
+
+bundle iife patches/account_mcp_manager.js
+src/patches/account_mcp_manager/bridge.js
+src/patches/account_mcp_manager/styles.js
+src/patches/account_mcp_manager/accounts-modal.js
+src/patches/account_mcp_manager/mcp-modal.js
+src/patches/account_mcp_manager/mount.js

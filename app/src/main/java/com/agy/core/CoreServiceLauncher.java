@@ -26,4 +26,14 @@ public final class CoreServiceLauncher {
         } catch (Exception ignored) {
         }
     }
+
+    public static void restartCore(Context context) {
+        Intent intent = new Intent(context, CoreServerService.class);
+        intent.setAction(CoreServerService.ACTION_RESTART_CORE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(intent);
+        } else {
+            context.startService(intent);
+        }
+    }
 }

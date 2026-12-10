@@ -32,6 +32,7 @@ public final class CoreProcessSupervisor {
 
     private volatile Process process;
     private volatile boolean stopping = false;
+    private volatile boolean restartRequested = false;
     private Thread worker;
 
     public CoreProcessSupervisor(Context context, RuntimeManager runtime,
@@ -53,9 +54,39 @@ public final class CoreProcessSupervisor {
 
     public void stop() {
         stopping = true;
+        restartRequested = false;
         destroy(process);
         if (worker != null) {
             worker.interrupt();
+        }
+    }
+
+    /** Cleanly terminates the current core process and restarts it immediately (e.g. account switch). */
+    public void restart() {
+        CoreRuntimeState.restarting = true;
+        CoreRuntimeState.serverUrl = null;
+        CoreRuntimeState.lastError = null;
+        if (worker == null || !worker.isAlive()) {
+            restartRequested = false;
+            start();
+            return;
+        }
+        restartRequested = true;
+        final Process current = process;
+        if (current != null) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        current.destroy();
+                    } catch (Exception ignored) {
+                    }
+                    try {
+                        current.destroyForcibly();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }, "CoreRestartThread").start();
         }
     }
 
@@ -92,6 +123,16 @@ public final class CoreProcessSupervisor {
                     if (stopping) {
                         break;
                     }
+                    if (restartRequested) {
+                        restartRequested = false;
+                        attempt = 0;
+                        CoreRuntimeState.serverUrl = null;
+                        CoreRuntimeState.lastError = null;
+                        CoreRuntimeState.restarting = false;
+                        CoreLogWriter.closeQuietly(log);
+                        log = null;
+                        continue;
+                    }
                     // Ready timeout / launch death is fatal: no blind auto-restart.
                     if (CoreRuntimeState.lastError == null) {
                         CoreRuntimeState.lastError =
@@ -115,6 +156,16 @@ public final class CoreProcessSupervisor {
                 }
                 if (stopping) {
                     break;
+                }
+                if (restartRequested) {
+                    restartRequested = false;
+                    attempt = 0;
+                    CoreRuntimeState.serverUrl = null;
+                    CoreRuntimeState.lastError = null;
+                    CoreRuntimeState.restarting = false;
+                    CoreLogWriter.closeQuietly(log);
+                    log = null;
+                    continue;
                 }
 
                 int code = ProcessUtils.exitCode(proc);
@@ -149,6 +200,16 @@ public final class CoreProcessSupervisor {
                 if (stopping) {
                     break;
                 }
+                if (restartRequested) {
+                    restartRequested = false;
+                    attempt = 0;
+                    CoreRuntimeState.serverUrl = null;
+                    CoreRuntimeState.lastError = null;
+                    CoreRuntimeState.restarting = false;
+                    CoreLogWriter.closeQuietly(log);
+                    log = null;
+                    continue;
+                }
                 Log.e(TAG, "core start failed", e);
                 CoreRuntimeState.lastError = ErrorText.describe(e);
                 CoreLogWriter.writeLine(log, "core start failed: " + CoreRuntimeState.lastError);
@@ -165,7 +226,7 @@ public final class CoreProcessSupervisor {
         String csrf = runtime.getCsrfToken();
         int port = CoreRuntimeState.httpsPort;
         while (System.currentTimeMillis() - start < CoreReadyProbe.READY_TIMEOUT_MS) {
-            if (stopping) {
+            if (stopping || restartRequested) {
                 return false;
             }
             if (!ProcessUtils.isAlive(proc)) {
@@ -211,7 +272,7 @@ public final class CoreProcessSupervisor {
 
     private void sleepInterruptible(long ms) {
         long end = System.currentTimeMillis() + ms;
-        while (!stopping) {
+        while (!stopping && !restartRequested) {
             long left = end - System.currentTimeMillis();
             if (left <= 0) {
                 return;
