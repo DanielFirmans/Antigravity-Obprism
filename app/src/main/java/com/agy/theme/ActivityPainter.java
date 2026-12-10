@@ -24,15 +24,16 @@ public final class ActivityPainter {
             return;
         }
         int bg = dark ? ThemeColors.COLOR_DARK : ThemeColors.COLOR_LIGHT;
-        boolean fullscreen = FullscreenPrefs.isFullscreen(activity);
-        int barColor = fullscreen ? Color.TRANSPARENT : bg;
+        int mode = FullscreenPrefs.getMode(activity);
+        int statusBarColor = (mode == FullscreenPrefs.MODE_FULL) ? Color.TRANSPARENT : bg;
+        int navBarColor = (mode != FullscreenPrefs.MODE_OFF) ? Color.TRANSPARENT : bg;
         Window window = activity.getWindow();
         if (window == null) {
             return;
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(barColor);
-        window.setNavigationBarColor(barColor);
+        window.setStatusBarColor(statusBarColor);
+        window.setNavigationBarColor(navBarColor);
         // Window background comes from a day/night resource (system-resolved);
         // override it so a forced in-app mode never flashes the other theme.
         window.setBackgroundDrawable(new ColorDrawable(bg));
@@ -63,6 +64,6 @@ public final class ActivityPainter {
             window.getDecorView().setSystemUiVisibility(flags);
         }
 
-        FullscreenController.applyWindow(activity, fullscreen);
+        FullscreenController.applyWindow(activity, mode);
     }
 }

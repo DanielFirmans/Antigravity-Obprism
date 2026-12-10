@@ -56,6 +56,7 @@ public class MainActivity extends Activity
     private static final long SPLASH_TIMEOUT_MS = 60000;
     private static final long POLL_STARTUP_INTERVAL_MS = 50;
     private static final long POLL_READY_INTERVAL_MS = 1000;
+    private static final long DOUBLE_BACK_WINDOW_MS = 2000L;
 
     public static volatile MainActivity activeActivity;
 
@@ -74,6 +75,7 @@ public class MainActivity extends Activity
     private boolean activityResumed = false;
     private int loadedGeneration = -1;
     private long splashDeadline;
+    private long lastBackPressMs = 0L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -154,7 +156,7 @@ public class MainActivity extends Activity
         rootLayout.setBackgroundColor(themeManager.getBackgroundColor());
         setContentView(rootLayout);
         FullscreenController.attachInsetsListener(this, rootLayout);
-        applyFullscreenMode(isFullscreenMode());
+        applyFullscreenMode(FullscreenPrefs.getMode(this));
 
         rootLayout.addView(webViewHost.getWebView(), ViewParams.full());
 
@@ -358,21 +360,50 @@ public class MainActivity extends Activity
 
     public void setFullscreenMode(boolean enabled) {
         FullscreenPrefs.setFullscreen(this, enabled);
-        applyFullscreenMode(enabled);
+        applyFullscreenMode(FullscreenPrefs.getMode(this));
         if (themeManager != null) {
             themeManager.applyToActivity(this);
         }
     }
 
-    private void applyFullscreenMode(boolean enabled) {
-        FullscreenController.apply(this, rootLayout, enabled);
+    public String getFullscreenStyle() {
+        return FullscreenPrefs.getStyle(this);
+    }
+
+    public void setFullscreenStyle(String style) {
+        FullscreenPrefs.setStyle(this, style);
+        applyFullscreenMode(FullscreenPrefs.getMode(this));
+        if (themeManager != null) {
+            themeManager.applyToActivity(this);
+        }
+    }
+
+    public boolean isDoubleBackToExit() {
+        return FullscreenPrefs.isDoubleBackToExit(this);
+    }
+
+    public void setDoubleBackToExit(boolean enabled) {
+        FullscreenPrefs.setDoubleBackToExit(this, enabled);
+    }
+
+    public int getFullscreenTopMarginPct() {
+        return FullscreenPrefs.getTopSafeMarginPct(this);
+    }
+
+    public void setFullscreenTopMarginPct(int pct) {
+        FullscreenPrefs.setTopSafeMarginPct(this, pct);
+        applyFullscreenMode(FullscreenPrefs.getMode(this));
+    }
+
+    private void applyFullscreenMode(int mode) {
+        FullscreenController.apply(this, rootLayout, mode);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            applyFullscreenMode(isFullscreenMode());
+            applyFullscreenMode(FullscreenPrefs.getMode(this));
         }
     }
 
@@ -422,7 +453,7 @@ public class MainActivity extends Activity
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         refreshTheme();
-        applyFullscreenMode(isFullscreenMode());
+        applyFullscreenMode(FullscreenPrefs.getMode(this));
     }
 
     @Override
@@ -448,7 +479,7 @@ public class MainActivity extends Activity
         activeActivity = this;
         AccountVault.syncActiveAccount(this);
         applyKeepScreenOn(isKeepScreenOn());
-        applyFullscreenMode(isFullscreenMode());
+        applyFullscreenMode(FullscreenPrefs.getMode(this));
         if (webViewHost != null) {
             AppLifecycle.resume(webViewHost.getWebView());
         }
@@ -471,9 +502,22 @@ public class MainActivity extends Activity
 
     @Override
     public void onBackPressed() {
-        if (!BackNavigator.handle(webViewHost != null ? webViewHost.getWebView() : null)) {
-            super.onBackPressed();
+        if (BackNavigator.handle(webViewHost != null ? webViewHost.getWebView() : null)) {
+            lastBackPressMs = 0L;
+            return;
         }
+        if (FullscreenPrefs.isDoubleBackToExit(this)) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastBackPressMs > DOUBLE_BACK_WINDOW_MS) {
+                lastBackPressMs = now;
+                android.widget.Toast.makeText(
+                        this,
+                        "Geser/tekan kembali sekali lagi untuk keluar",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        super.onBackPressed();
     }
 
     private void requestStoragePermissions() {

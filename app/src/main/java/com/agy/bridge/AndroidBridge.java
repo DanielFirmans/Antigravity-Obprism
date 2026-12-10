@@ -149,6 +149,36 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public String getFullscreenStyle() {
+        return ui.getFullscreenStyle();
+    }
+
+    @JavascriptInterface
+    public void setFullscreenStyle(String style) {
+        ui.setFullscreenStyle(style);
+    }
+
+    @JavascriptInterface
+    public boolean isDoubleBackToExit() {
+        return ui.isDoubleBackToExit();
+    }
+
+    @JavascriptInterface
+    public void setDoubleBackToExit(boolean enabled) {
+        ui.setDoubleBackToExit(enabled);
+    }
+
+    @JavascriptInterface
+    public int getFullscreenTopMarginPct() {
+        return ui.getFullscreenTopMarginPct();
+    }
+
+    @JavascriptInterface
+    public void setFullscreenTopMarginPct(int pct) {
+        ui.setFullscreenTopMarginPct(pct);
+    }
+
+    @JavascriptInterface
     public String listSavedAccounts(String token) {
         if (!matchesNativeBridgeToken(token)) {
             return "{\"ok\":false,\"error\":\"unauthorized\"}";

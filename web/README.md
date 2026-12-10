@@ -133,14 +133,14 @@ web/
 
 Скрипт [`patch_main.py`](patch_main.py) выполняет динамическую модификацию скомпилированного и обфусцированного бандла `main.js`:
 
-1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Ultra Desktop Mode"` / `"ag_ultra_desktop_mode"`, `"Ultra Desktop: Fixed Zoom"` / `"ag_ultra_desktop_fixed_zoom"`, `"Ultra Desktop: Landscape Width"` / `"ag_ultra_desktop_landscape_width"`, `"Fullscreen Mode"` / `"ag_fullscreen_mode"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
+1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Ultra Desktop Mode"` / `"ag_ultra_desktop_mode"`, `"Ultra Desktop: Fixed Zoom"` / `"ag_ultra_desktop_fixed_zoom"`, `"Ultra Desktop: Landscape Width"` / `"ag_ultra_desktop_landscape_width"`, `"Fullscreen Mode"` / `"ag_fullscreen_style"`, `"Fullscreen: Top Safe Margin"` / `"ag_fullscreen_top_margin_pct"`, `"Double-Back to Exit"` / `"ag_double_back_exit"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
 2. **Удаление апселла в селекторе моделей**: Патчер удаляет блок под `View Usage` (`model-selector-plan-footer` и sticky-баннер `"View plans"`), сохраняя сам пункт `View Usage` полностью работоспособным как в тарифе Ultra.
-3. **Внедрение Appearance Toggles & Selector (Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Ultra Desktop: Landscape Width, Fullscreen Mode, Keep Screen On)**:
+3. **Внедрение Appearance Toggles & Selectors (Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Ultra Desktop: Landscape Width, Fullscreen Mode, Fullscreen: Top Safe Margin, Double-Back to Exit, Keep Screen On)**:
    - Находится сигнатура хуков компонента Appearance:
      ```python
      hook_pattern = re.compile(r'(var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+=>\s*[A-Za-z0-9_$]+=>\{.*?\};)')
      ```
-   - Внедряются React-хуки `useState` и `useCallback` для `Desktop Mode` (`window.Android.isDesktopMode/setDesktopMode` + `ag_desktop_mode`), `Ultra Desktop Mode` (`window.Android.isUltraDesktopMode/setUltraDesktopMode` + `ag_ultra_desktop_mode`), `Ultra Desktop: Fixed Zoom` (`window.Android.isUltraDesktopFixedZoom/setUltraDesktopFixedZoom` + `ag_ultra_desktop_fixed_zoom`), `Ultra Desktop: Landscape Width` (`window.Android.getUltraDesktopLandscapeWidth/setUltraDesktopLandscapeWidth`, опции `1280/1440/1600/1920/2240`, портрет остаётся `1080px`), `Fullscreen Mode` (`window.Android.isFullscreenMode/setFullscreenMode` + `ag_fullscreen_mode`) и `Keep Screen On` (`window.Android.isKeepScreenOn/setKeepScreenOn` + `ag_keep_screen_on`).
+   - Внедряются React-хуки `useState` и `useCallback` для `Desktop Mode` (`window.Android.isDesktopMode/setDesktopMode` + `ag_desktop_mode`), `Ultra Desktop Mode` (`window.Android.isUltraDesktopMode/setUltraDesktopMode` + `ag_ultra_desktop_mode`), `Ultra Desktop: Fixed Zoom` (`window.Android.isUltraDesktopFixedZoom/setUltraDesktopFixedZoom` + `ag_ultra_desktop_fixed_zoom`), `Ultra Desktop: Landscape Width` (`window.Android.getUltraDesktopLandscapeWidth/setUltraDesktopLandscapeWidth`, опции `1280/1440/1600/1920/2240`, портрет остаётся `1080px`), `Fullscreen Mode` (`window.Android.getFullscreenStyle/setFullscreenStyle`, опции `full` / `nav_hidden` / `off`), `Fullscreen: Top Safe Margin` (`window.Android.getFullscreenTopMarginPct/setFullscreenTopMarginPct`, опции `0/35/50/75/100`% высоты статус-бара, по умолчанию `50`%), `Double-Back to Exit` (`window.Android.isDoubleBackToExit/setDoubleBackToExit` + `ag_double_back_exit`) и `Keep Screen On` (`window.Android.isKeepScreenOn/setKeepScreenOn` + `ag_keep_screen_on`).
    - Находится вызов `createElement` для секции `{label:"Theme"}` и компонент селектора `GU` (`{label:"Font size"}`), сразу за `{label:"Theme"}` инжектируются переключатели и выпадающий список `Ultra Desktop: Landscape Width`.
 4. **Монохроматизация логотипа Eza**:
    - Upstream-логотип Antigravity содержит жестко зашитый многоцветный SVG (`mask0_6153_71`).
@@ -180,8 +180,14 @@ web/
 | `setUltraDesktopFixedZoom` | `(fixed: boolean) => void` | Переключает между фиксированным масштабом (`user-scalable=no`, без авто-зума) и свободным auto/pinch-зумом. |
 | `getUltraDesktopLandscapeWidth` | `() => number` | Возвращает ширину вьюпорта для ландшафтного Ultra Desktop (`1280`, `1440`, `1600`, `1920`, `2240`; по умолчанию `1600`). |
 | `setUltraDesktopLandscapeWidth` | `(width: number) => void` | Сохраняет выбранную ландшафтную ширину для Ultra Desktop и перезагружает вьюпорт при активном режиме. |
-| `isFullscreenMode` | `() => boolean` | Проверяет, включен ли игровой полноэкранный режим `Immersive Sticky Fullscreen` (ON по умолчанию). |
-| `setFullscreenMode` | `(enabled: boolean) => void` | Скрывает или показывает статус-бар и панель навигации/жестов с 2-свайповой защитой от случайного выхода. |
+| `isFullscreenMode` | `() => boolean` | Проверяет, включен ли любой из режимов скрытия системных баров (`full` или `nav_hidden`). |
+| `setFullscreenMode` | `(enabled: boolean) => void` | Совместимый переключатель полноэкранного режима (`full` / `off`). |
+| `getFullscreenStyle` | `() => string` | Возвращает стиль Fullscreen (`full` — полный игровой, `nav_hidden` — верхний статус-бар виден, нижняя навигация скрыта, `off` — выкл.). |
+| `setFullscreenStyle` | `(style: string) => void` | Устанавливает стиль Fullscreen (`full` / `nav_hidden` / `off`) и немедленно обновляет окно. |
+| `getFullscreenTopMarginPct` | `() => number` | Возвращает верхний отступ в режиме `Full Immersive` (`0`, `35`, `50`, `75`, `100`% высоты статус-бара; по умолчанию `50`). |
+| `setFullscreenTopMarginPct` | `(pct: number) => void` | Сохраняет верхний безопасный отступ (в % высоты статус-бара) и сразу обновляет системные отступы окна. |
+| `isDoubleBackToExit` | `() => boolean` | Проверяет, включена ли защита от случайного выхода по двойному нажатию/свайпу Назад (`true` по умолчанию). |
+| `setDoubleBackToExit` | `(enabled: boolean) => void` | Включает или отключает требование двойного жеста/нажатия Назад для выхода из приложения. |
 | `isKeepScreenOn` | `() => boolean` | Проверяет, активен ли флаг удержания экрана включенным (`FLAG_KEEP_SCREEN_ON`). |
 | `setKeepScreenOn`| `(enabled: boolean) => void` | Включает или отключает удержание экрана включенным (`FLAG_KEEP_SCREEN_ON`) и сохраняет выбор в настройках. |
 | `openDirectoryPicker` | `() => void` | Запускает системный диалог выбора папки (SAF Document Tree) для открытия проекта. |

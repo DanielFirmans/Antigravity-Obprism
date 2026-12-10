@@ -158,6 +158,62 @@ public final class UiBridge {
         });
     }
 
+    public String getFullscreenStyle() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.getFullscreenStyle() : com.agy.ui.FullscreenPrefs.STYLE_FULL;
+    }
+
+    public void setFullscreenStyle(final String style) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setFullscreenStyle(style);
+            }
+        });
+    }
+
+    public boolean isDoubleBackToExit() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.isDoubleBackToExit() : true;
+    }
+
+    public void setDoubleBackToExit(final boolean enabled) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setDoubleBackToExit(enabled);
+            }
+        });
+    }
+
+    public int getFullscreenTopMarginPct() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null
+                ? host.getFullscreenTopMarginPct()
+                : com.agy.ui.FullscreenPrefs.DEFAULT_TOP_SAFE_MARGIN_PCT;
+    }
+
+    public void setFullscreenTopMarginPct(final int pct) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setFullscreenTopMarginPct(pct);
+            }
+        });
+    }
+
     public String listSavedAccounts() {
         final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
         return host != null ? host.listSavedAccountsJson() : "{\"ok\":false,\"error\":\"activity unavailable\"}";

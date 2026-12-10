@@ -134,7 +134,9 @@ def patch_main(file_path):
         and ("Ultra Desktop Mode" in content or "ag_ultra_desktop_mode" in content)
         and ("Ultra Desktop: Fixed Zoom" in content or "ag_ultra_desktop_fixed_zoom" in content)
         and ("Ultra Desktop: Landscape Width" in content or "ag_ultra_desktop_landscape_width" in content)
-        and ("Fullscreen Mode" in content or "ag_fullscreen_mode" in content)
+        and ("Fullscreen Mode" in content or "ag_fullscreen_style" in content)
+        and ("Fullscreen: Top Safe Margin" in content or "ag_fullscreen_top_margin_pct" in content)
+        and ("Double-Back to Exit" in content or "ag_double_back_exit" in content)
         and ("Keep Screen On" in content or "ag_keep_screen_on" in content)
     ):
         if folder_patched or files_btn_patched or upgrade_footer_patched:
@@ -199,12 +201,29 @@ def patch_main(file_path):
         f"var onUltraDesktopWidthChange=(0,{react_id}.useCallback)(v=>{{"
         "var n=ultraWidthOptions.indexOf(v)!==-1?v:1600;setUltraDesktopWidth(n);try{localStorage.setItem('ag_ultra_desktop_landscape_width',String(n));"
         "if(window.Android&&typeof window.Android.setUltraDesktopLandscapeWidth==='function')window.Android.setUltraDesktopLandscapeWidth(n)}catch(_){}},[]);"
-        f"var [isFullscreen,setIsFullscreen]=(0,{react_id}.useState)(()=>{{"
-        "try{if(window.Android&&typeof window.Android.isFullscreenMode==='function')return window.Android.isFullscreenMode();"
-        "var s=localStorage.getItem('ag_fullscreen_mode');return s===null?!0:s==='true'}catch(_){return !0}});"
-        f"var onFullscreenToggle=(0,{react_id}.useCallback)(v=>{{"
-        "setIsFullscreen(v);try{localStorage.setItem('ag_fullscreen_mode',String(v));"
-        "if(window.Android&&typeof window.Android.setFullscreenMode==='function')window.Android.setFullscreenMode(v)}catch(_){}},[]);"
+        "var fullscreenStyleOptions=[\"full\",\"nav_hidden\",\"off\"];"
+        "var resolveFullscreenStyle=v=>v===\"full\"?\"Full Immersive (Game Mode)\":v===\"nav_hidden\"?\"Status Bar Visible (Hide Nav Bar)\":\"Off (Normal Bars)\";"
+        f"var [fullscreenStyle,setFullscreenStyle]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.getFullscreenStyle==='function')return window.Android.getFullscreenStyle();"
+        "var s=localStorage.getItem('ag_fullscreen_style');return fullscreenStyleOptions.indexOf(s)!==-1?s:'full'}catch(_){return 'full'}});"
+        f"var onFullscreenStyleChange=(0,{react_id}.useCallback)(v=>{{"
+        "var s=fullscreenStyleOptions.indexOf(v)!==-1?v:'full';setFullscreenStyle(s);try{localStorage.setItem('ag_fullscreen_style',s);"
+        "localStorage.setItem('ag_fullscreen_mode',String(s!=='off'));"
+        "if(window.Android&&typeof window.Android.setFullscreenStyle==='function')window.Android.setFullscreenStyle(s)}catch(_){}},[]);"
+        "var topMarginOptions=[0,35,50,75,100];"
+        "var resolveTopMargin=v=>v===0?\"Off (0%)\":v===35?\"Compact (35% Status Bar)\":v===50?\"Half Status Bar (50%)\":v===75?\"Tall (75% Status Bar)\":\"Full Status Bar (100%)\";"
+        f"var [fullscreenTopMargin,setFullscreenTopMargin]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.getFullscreenTopMarginPct==='function')return window.Android.getFullscreenTopMarginPct();"
+        "var s=parseInt(localStorage.getItem('ag_fullscreen_top_margin_pct')||'',10);return topMarginOptions.indexOf(s)!==-1?s:50}catch(_){return 50}});"
+        f"var onFullscreenTopMarginChange=(0,{react_id}.useCallback)(v=>{{"
+        "var n=topMarginOptions.indexOf(v)!==-1?v:50;setFullscreenTopMargin(n);try{localStorage.setItem('ag_fullscreen_top_margin_pct',String(n));"
+        "if(window.Android&&typeof window.Android.setFullscreenTopMarginPct==='function')window.Android.setFullscreenTopMarginPct(n)}catch(_){}},[]);"
+        f"var [isDoubleBackExit,setIsDoubleBackExit]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.isDoubleBackToExit==='function')return window.Android.isDoubleBackToExit();"
+        "var s=localStorage.getItem('ag_double_back_exit');return s===null?!0:s==='true'}catch(_){return !0}});"
+        f"var onDoubleBackExitToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsDoubleBackExit(v);try{localStorage.setItem('ag_double_back_exit',String(v));"
+        "if(window.Android&&typeof window.Android.setDoubleBackToExit==='function')window.Android.setDoubleBackToExit(v)}catch(_){}},[]);"
         f"var [isKeepScreenOn,setIsKeepScreenOn]=(0,{react_id}.useState)(()=>{{"
         "try{if(window.Android&&typeof window.Android.isKeepScreenOn==='function')return window.Android.isKeepScreenOn();"
         "var s=localStorage.getItem('ag_keep_screen_on');return s===null?!1:s==='true'}catch(_){return !1}});"
@@ -261,8 +280,12 @@ def patch_main(file_path):
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isUltraDesktopFixedZoom,onCheckedChange:onUltraDesktopFixedZoomToggle}})}})'
         + f',{react_id}.createElement({select_comp},{{label:"Ultra Desktop: Landscape Width",description:"Landscape viewport width (portrait stays 1080px). Larger = smaller, wider PC UI.",'
         + 'value:resolveUltraWidth(ultraDesktopWidth),options:ultraWidthOptions,displayResolver:resolveUltraWidth,onSelect:onUltraDesktopWidthChange,nativeOnMobile:!0})'
-        + f',{react_id}.createElement({item_comp},{{label:"Fullscreen Mode",description:"Hide status and navigation bars with 2-swipe gesture guard like games",'
-        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isFullscreen,onCheckedChange:onFullscreenToggle}})}})'
+        + f',{react_id}.createElement({select_comp},{{label:"Fullscreen Mode",description:"Hide system bars or keep status bar visible while hiding bottom navigation bar",'
+        + 'value:resolveFullscreenStyle(fullscreenStyle),options:fullscreenStyleOptions,displayResolver:resolveFullscreenStyle,onSelect:onFullscreenStyleChange,nativeOnMobile:!0})'
+        + f',{react_id}.createElement({select_comp},{{label:"Fullscreen: Top Safe Margin",description:"Shift header down in Full Immersive mode to clear tempered glass borders (Portrait & Landscape)",'
+        + 'value:resolveTopMargin(fullscreenTopMargin),options:topMarginOptions,displayResolver:resolveTopMargin,onSelect:onFullscreenTopMarginChange,nativeOnMobile:!0})'
+        + f',{react_id}.createElement({item_comp},{{label:"Double-Back to Exit",description:"Require pressing or swiping Back twice within 2s to exit the app",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isDoubleBackExit,onCheckedChange:onDoubleBackExitToggle}})}})'
         + f',{react_id}.createElement({item_comp},{{label:"Keep Screen On",description:"Keep the device screen awake while Antigravity is open",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isKeepScreenOn,onCheckedChange:onKeepScreenOnToggle}})}})'
     )
@@ -273,7 +296,7 @@ def patch_main(file_path):
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-    print("[web-patch] Successfully patched Desktop Mode, Ultra Desktop Mode, Fixed Zoom, Landscape Width, Fullscreen Mode, and Keep Screen On into main.js")
+    print("[web-patch] Successfully patched Desktop Mode, Ultra Desktop Mode, Fixed Zoom, Landscape Width, Fullscreen Style, Top Safe Margin, Double-Back, and Keep Screen On into main.js")
     return True
 
 if __name__ == "__main__":
