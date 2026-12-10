@@ -494,11 +494,19 @@ test('account_mcp_manager: mounts header switcher, guards welcome screen, switch
     env.doc.body.appendChild(settingsRoot);
 
     env.sandbox.__agAccountManager.refreshUi();
-    assert.ok(card.querySelector('[data-testid="ag-ext-account-settings-row"]'));
+    const settingsRow = card.querySelector('[data-testid="ag-ext-account-settings-row"]');
+    assert.ok(settingsRow);
+    assert.ok(settingsRow.classList.contains('py-2'), 'Settings Account row must match native py-2 padding');
+    assert.ok(settingsRow.classList.contains('px-3'), 'Settings Account row must match native px-3 padding');
+    const manageBtn = settingsRow.querySelector('[data-testid="ag-ext-settings-manage-btn"]');
+    assert.ok(manageBtn);
+    assert.equal(manageBtn.textContent, 'Manage');
+    assert.ok(manageBtn.classList.contains('agy-button'), 'Manage button must use native .agy-button class');
+    assert.equal(settingsRow.querySelector('[data-testid="ag-ext-settings-add-btn"]'), null);
     assert.equal(env.welcomeCard.querySelector('[data-testid="ag-ext-account-settings-row"]'), null);
 
-    // Open Accounts modal and interact
-    env.sandbox.__agAccountManager.open();
+    // Open Accounts modal via native Manage button and interact
+    manageBtn.click();
     const modal = env.doc.querySelector('[data-testid="ag-ext-accounts-modal"]');
     assert.ok(modal);
 
@@ -580,6 +588,8 @@ test('account_mcp_manager: custom MCP mounts buttons, saves Local stdio, Remote 
   try {
     const customBtn = env.doc.querySelector('[data-testid="custom-mcp-button"]');
     assert.ok(customBtn, '+ Custom MCP button should mount next to Add MCP button');
+    assert.ok(customBtn.classList.contains('agy-button'), '+ Custom MCP must use native .agy-button class');
+    assert.ok(customBtn.classList.contains('bg-secondary'), '+ Custom MCP must use native bg-secondary variant');
     assert.equal(customBtn.previousSibling?.getAttribute('data-testid'), 'add-mcp-button');
 
     const banner = env.doc.querySelector('[data-testid="add-custom-mcp-banner"]');

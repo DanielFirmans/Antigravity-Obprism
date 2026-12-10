@@ -200,65 +200,68 @@ var EXT_STYLE_ID = 'ag-ext-manager-css';
 
 var EXT_MANAGER_CSS = [
   ':root {',
-  '  --ag-ext-bg: #14171f;',
-  '  --ag-ext-surface: #1b202b;',
-  '  --ag-ext-surface-2: #232938;',
-  '  --ag-ext-border: rgba(255, 255, 255, 0.12);',
-  '  --ag-ext-fg: #f1f5f9;',
-  '  --ag-ext-muted: #94a3b8;',
-  '  --ag-ext-accent: #3b82f6;',
-  '  --ag-ext-accent-fg: #ffffff;',
+  '  --ag-ext-bg: var(--card, var(--background, #141414));',
+  '  --ag-ext-surface: var(--muted, rgba(255, 255, 255, 0.03));',
+  '  --ag-ext-surface-2: var(--secondary, #272727);',
+  '  --ag-ext-border: var(--border, rgba(255, 255, 255, 0.12));',
+  '  --ag-ext-fg: var(--foreground, #e5e7eb);',
+  '  --ag-ext-muted: var(--muted-foreground, #9ca3af);',
+  '  --ag-ext-accent: var(--primary, #60a5fa);',
+  '  --ag-ext-accent-fg: var(--primary-foreground, #ffffff);',
   '  --ag-ext-success: #22c55e;',
   '  --ag-ext-danger: #ef4444;',
-  '  --ag-ext-input-bg: #0f131a;',
+  '  --ag-ext-input-bg: var(--background, #101010);',
   '}',
-  'html.light {',
-  '  --ag-ext-bg: #ffffff;',
-  '  --ag-ext-surface: #f8fafc;',
-  '  --ag-ext-surface-2: #eef2f7;',
-  '  --ag-ext-border: rgba(15, 23, 42, 0.14);',
-  '  --ag-ext-fg: #0f172a;',
-  '  --ag-ext-muted: #475569;',
-  '  --ag-ext-accent: #2563eb;',
-  '  --ag-ext-accent-fg: #ffffff;',
+  'html.light, .theme-light {',
+  '  --ag-ext-bg: var(--card, #ffffff);',
+  '  --ag-ext-surface: var(--muted, #f5f5f5);',
+  '  --ag-ext-surface-2: var(--secondary, #ececec);',
+  '  --ag-ext-border: var(--border, rgba(15, 23, 42, 0.14));',
+  '  --ag-ext-fg: var(--foreground, #111827);',
+  '  --ag-ext-muted: var(--muted-foreground, #6b7280);',
+  '  --ag-ext-accent: var(--primary, #2563eb);',
+  '  --ag-ext-accent-fg: var(--primary-foreground, #ffffff);',
   '  --ag-ext-success: #16a34a;',
   '  --ag-ext-danger: #dc2626;',
-  '  --ag-ext-input-bg: #ffffff;',
+  '  --ag-ext-input-bg: var(--background, #ffffff);',
   '}',
   '.ag-ext-header-btn {',
   '  position: relative;',
   '  display: inline-flex;',
   '  align-items: center;',
   '  justify-content: center;',
-  '  gap: 4px;',
-  '  height: 30px;',
-  '  min-width: 30px;',
-  '  padding: 0 7px;',
-  '  border-radius: 8px;',
-  '  border: 1px solid var(--ag-ext-border);',
-  '  background: var(--ag-ext-surface);',
-  '  color: var(--ag-ext-fg);',
+  '  width: 28px;',
+  '  height: 28px;',
+  '  padding: 0;',
+  '  border-radius: 7px;',
+  '  border: 0;',
+  '  background: transparent;',
+  '  color: var(--ag-ext-muted);',
   '  cursor: pointer;',
-  '  font-size: 12px;',
-  '  font-weight: 500;',
   '  flex-shrink: 0;',
+  '  transition: background-color 120ms ease, color 120ms ease;',
   '}',
   '.ag-ext-header-btn:hover {',
   '  background: var(--ag-ext-surface-2);',
+  '  color: var(--ag-ext-fg);',
   '}',
   '.ag-ext-badge {',
+  '  position: absolute;',
+  '  top: 0px;',
+  '  right: 0px;',
   '  display: inline-flex;',
   '  align-items: center;',
   '  justify-content: center;',
-  '  min-width: 16px;',
-  '  height: 16px;',
-  '  padding: 0 4px;',
+  '  min-width: 14px;',
+  '  height: 14px;',
+  '  padding: 0 3.5px;',
   '  border-radius: 999px;',
   '  background: var(--ag-ext-accent);',
   '  color: var(--ag-ext-accent-fg);',
-  '  font-size: 10px;',
-  '  font-weight: 600;',
+  '  font-size: 9.5px;',
+  '  font-weight: 700;',
   '  line-height: 1;',
+  '  pointer-events: none;',
   '}',
   '.ag-ext-signin-pill {',
   '  position: fixed;',
@@ -272,33 +275,13 @@ var EXT_MANAGER_CSS = [
   '  padding: 9px 16px;',
   '  border-radius: 999px;',
   '  border: 1px solid var(--ag-ext-border);',
-  '  background: var(--ag-ext-surface);',
+  '  background: var(--ag-ext-bg);',
   '  color: var(--ag-ext-fg);',
+  '  font-family: inherit;',
   '  font-size: 13px;',
   '  font-weight: 500;',
   '  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);',
   '  cursor: pointer;',
-  '}',
-  '.ag-ext-settings-row {',
-  '  display: flex;',
-  '  align-items: center;',
-  '  justify-content: space-between;',
-  '  gap: 12px;',
-  '  flex-wrap: wrap;',
-  '  padding: 12px 0;',
-  '  border-top: 1px solid var(--ag-ext-border);',
-  '}',
-  '.ag-ext-add-mcp-banner {',
-  '  display: flex;',
-  '  align-items: center;',
-  '  justify-content: space-between;',
-  '  gap: 10px;',
-  '  flex-wrap: wrap;',
-  '  padding: 10px 14px;',
-  '  border-bottom: 1px solid var(--ag-ext-border);',
-  '  background: var(--ag-ext-surface);',
-  '  color: var(--ag-ext-fg);',
-  '  font-size: 12.5px;',
   '}',
   '.ag-ext-backdrop {',
   '  position: fixed;',
@@ -320,7 +303,7 @@ var EXT_MANAGER_CSS = [
   '  border: 1px solid var(--ag-ext-border);',
   '  background: var(--ag-ext-bg);',
   '  color: var(--ag-ext-fg);',
-  '  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
+  '  font-family: inherit;',
   '  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);',
   '}',
   '.ag-ext-modal-header {',
@@ -396,7 +379,8 @@ var EXT_MANAGER_CSS = [
   '.ag-ext-sub {',
   '  font-size: 12px;',
   '  color: var(--ag-ext-muted);',
-  '  word-break: break-all;',
+  '  overflow-wrap: anywhere;',
+  '  word-break: normal;',
   '  margin-top: 2px;',
   '}',
   '.ag-ext-pills {',
@@ -484,6 +468,8 @@ var EXT_MANAGER_CSS = [
   '  border-radius: 10px;',
   '  border: 1px solid var(--ag-ext-border);',
   '  background: var(--ag-ext-bg);',
+  '  color: var(--ag-ext-fg);',
+  '  font-family: inherit;',
   '  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);',
   '  display: flex;',
   '  flex-direction: column;',
@@ -1726,6 +1712,9 @@ var SETTINGS_ROW_ID = 'ag-ext-account-settings-row';
 var CUSTOM_MCP_BTN_ID = 'ag-ext-custom-mcp-btn';
 var ADD_MCP_BANNER_ID = 'ag-ext-add-mcp-banner';
 
+var NATIVE_BTN_SECONDARY = 'agy-button agy-button-sm inline-flex items-center justify-center font-medium transition-colors select-none outline-none cursor-pointer disabled:opacity-50 bg-secondary text-secondary-foreground hover:text-foreground border-none h-7 text-base rounded-md gap-1.5 px-2.5 whitespace-nowrap shrink-0';
+var NATIVE_BTN_PRIMARY = 'agy-button agy-button-sm inline-flex items-center justify-center font-medium transition-colors select-none outline-none cursor-pointer disabled:opacity-50 bg-primary text-primary-foreground hover:opacity-90 shadow-sm border-none h-7 text-base rounded-md gap-1.5 px-2.5 whitespace-nowrap shrink-0';
+
 var _mountTimer = null;
 var _observer = null;
 var _lastPollAt = 0;
@@ -1738,7 +1727,7 @@ function makeAccountIcon() {
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-width', '1.85');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   var p1 = document.createElementNS(svgNs, 'path');
@@ -1829,10 +1818,10 @@ function mountSignInPill(state) {
 function mountSettingsAccountRow(state) {
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   var count = (state && Array.isArray(state.accounts)) ? state.accounts.length : 0;
-  var subText = 'Save and switch between multiple Google Pro accounts (' + count + ' saved).';
+  var subText = 'Switch between saved Google accounts (' + count + ' saved).';
   var existingRow = document.getElementById(SETTINGS_ROW_ID);
   if (existingRow) {
-    var subEl = existingRow.querySelector('.ag-ext-sub');
+    var subEl = existingRow.querySelector('.ag-ext-settings-desc');
     if (subEl && subEl.textContent !== subText) subEl.textContent = subText;
     return;
   }
@@ -1868,36 +1857,27 @@ function mountSettingsAccountRow(state) {
 
   var row = domEl('div', {
     id: SETTINGS_ROW_ID,
-    className: 'ag-ext-settings-row',
+    className: 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center',
     'data-testid': 'ag-ext-account-settings-row',
   }, [
-    domEl('div', { className: 'ag-ext-meta' }, [
-      domEl('div', { className: 'ag-ext-email', textContent: 'Multi-Account Sign-In' }),
-      domEl('div', {
-        className: 'ag-ext-sub',
+    domEl('div', { className: 'min-w-0 flex-1 flex flex-col gap-0.5' }, [
+      domEl('div', { className: 'flex min-w-0 items-center gap-1.5' }, [
+        domEl('span', { className: 'min-w-0', textContent: 'Multi-Account Sign-In' }),
+      ]),
+      domEl('span', {
+        className: 'text-sm text-muted-foreground ag-ext-settings-desc',
         textContent: subText,
       }),
     ]),
-    domEl('div', { className: 'ag-ext-actions' }, [
-      domEl('button', {
-        type: 'button',
-        className: 'ag-ext-btn',
-        'data-testid': 'ag-ext-settings-manage-btn',
-        textContent: 'Switch Accounts',
-        onClick: function () {
-          openAccountsModal();
-        },
-      }),
-      domEl('button', {
-        type: 'button',
-        className: 'ag-ext-btn ag-ext-btn-primary',
-        'data-testid': 'ag-ext-settings-add-btn',
-        textContent: '+ Add Account',
-        onClick: function () {
-          openAccountsModal('add-confirm');
-        },
-      }),
-    ]),
+    domEl('button', {
+      type: 'button',
+      className: NATIVE_BTN_SECONDARY,
+      'data-testid': 'ag-ext-settings-manage-btn',
+      textContent: 'Manage',
+      onClick: function () {
+        openAccountsModal();
+      },
+    }),
   ]);
 
   anchorParent.appendChild(row);
@@ -1911,7 +1891,7 @@ function mountCustomMcpButtons() {
     var customBtn = domEl('button', {
       id: CUSTOM_MCP_BTN_ID,
       type: 'button',
-      className: 'ag-ext-btn',
+      className: NATIVE_BTN_SECONDARY,
       'data-testid': 'custom-mcp-button',
       textContent: '+ Custom MCP',
       onClick: function () {
@@ -1929,13 +1909,16 @@ function mountCustomMcpButtons() {
   if (addMcpScreen && !document.getElementById(ADD_MCP_BANNER_ID)) {
     var banner = domEl('div', {
       id: ADD_MCP_BANNER_ID,
-      className: 'ag-ext-add-mcp-banner',
+      className: 'p-3 border-b border-border bg-transparent flex items-center justify-between gap-3 flex-wrap',
       'data-testid': 'add-custom-mcp-banner',
     }, [
-      domEl('span', { textContent: 'Need a custom local command, remote serverUrl, or raw mcp_config.json?' }),
+      domEl('span', {
+        className: 'text-sm text-muted-foreground',
+        textContent: 'Configure custom local stdio, remote serverUrl, or raw mcp_config.json.',
+      }),
       domEl('button', {
         type: 'button',
-        className: 'ag-ext-btn ag-ext-btn-primary',
+        className: NATIVE_BTN_PRIMARY,
         'data-testid': 'add-custom-mcp-banner-button',
         textContent: '+ Custom MCP',
         onClick: function () {

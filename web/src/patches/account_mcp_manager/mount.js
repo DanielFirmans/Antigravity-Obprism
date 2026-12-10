@@ -8,6 +8,9 @@ var SETTINGS_ROW_ID = 'ag-ext-account-settings-row';
 var CUSTOM_MCP_BTN_ID = 'ag-ext-custom-mcp-btn';
 var ADD_MCP_BANNER_ID = 'ag-ext-add-mcp-banner';
 
+var NATIVE_BTN_SECONDARY = 'agy-button agy-button-sm inline-flex items-center justify-center font-medium transition-colors select-none outline-none cursor-pointer disabled:opacity-50 bg-secondary text-secondary-foreground hover:text-foreground border-none h-7 text-base rounded-md gap-1.5 px-2.5 whitespace-nowrap shrink-0';
+var NATIVE_BTN_PRIMARY = 'agy-button agy-button-sm inline-flex items-center justify-center font-medium transition-colors select-none outline-none cursor-pointer disabled:opacity-50 bg-primary text-primary-foreground hover:opacity-90 shadow-sm border-none h-7 text-base rounded-md gap-1.5 px-2.5 whitespace-nowrap shrink-0';
+
 var _mountTimer = null;
 var _observer = null;
 var _lastPollAt = 0;
@@ -20,7 +23,7 @@ function makeAccountIcon() {
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-width', '1.85');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   var p1 = document.createElementNS(svgNs, 'path');
@@ -111,10 +114,10 @@ function mountSignInPill(state) {
 function mountSettingsAccountRow(state) {
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   var count = (state && Array.isArray(state.accounts)) ? state.accounts.length : 0;
-  var subText = 'Save and switch between multiple Google Pro accounts (' + count + ' saved).';
+  var subText = 'Switch between saved Google accounts (' + count + ' saved).';
   var existingRow = document.getElementById(SETTINGS_ROW_ID);
   if (existingRow) {
-    var subEl = existingRow.querySelector('.ag-ext-sub');
+    var subEl = existingRow.querySelector('.ag-ext-settings-desc');
     if (subEl && subEl.textContent !== subText) subEl.textContent = subText;
     return;
   }
@@ -150,36 +153,27 @@ function mountSettingsAccountRow(state) {
 
   var row = domEl('div', {
     id: SETTINGS_ROW_ID,
-    className: 'ag-ext-settings-row',
+    className: 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center',
     'data-testid': 'ag-ext-account-settings-row',
   }, [
-    domEl('div', { className: 'ag-ext-meta' }, [
-      domEl('div', { className: 'ag-ext-email', textContent: 'Multi-Account Sign-In' }),
-      domEl('div', {
-        className: 'ag-ext-sub',
+    domEl('div', { className: 'min-w-0 flex-1 flex flex-col gap-0.5' }, [
+      domEl('div', { className: 'flex min-w-0 items-center gap-1.5' }, [
+        domEl('span', { className: 'min-w-0', textContent: 'Multi-Account Sign-In' }),
+      ]),
+      domEl('span', {
+        className: 'text-sm text-muted-foreground ag-ext-settings-desc',
         textContent: subText,
       }),
     ]),
-    domEl('div', { className: 'ag-ext-actions' }, [
-      domEl('button', {
-        type: 'button',
-        className: 'ag-ext-btn',
-        'data-testid': 'ag-ext-settings-manage-btn',
-        textContent: 'Switch Accounts',
-        onClick: function () {
-          openAccountsModal();
-        },
-      }),
-      domEl('button', {
-        type: 'button',
-        className: 'ag-ext-btn ag-ext-btn-primary',
-        'data-testid': 'ag-ext-settings-add-btn',
-        textContent: '+ Add Account',
-        onClick: function () {
-          openAccountsModal('add-confirm');
-        },
-      }),
-    ]),
+    domEl('button', {
+      type: 'button',
+      className: NATIVE_BTN_SECONDARY,
+      'data-testid': 'ag-ext-settings-manage-btn',
+      textContent: 'Manage',
+      onClick: function () {
+        openAccountsModal();
+      },
+    }),
   ]);
 
   anchorParent.appendChild(row);
@@ -193,7 +187,7 @@ function mountCustomMcpButtons() {
     var customBtn = domEl('button', {
       id: CUSTOM_MCP_BTN_ID,
       type: 'button',
-      className: 'ag-ext-btn',
+      className: NATIVE_BTN_SECONDARY,
       'data-testid': 'custom-mcp-button',
       textContent: '+ Custom MCP',
       onClick: function () {
@@ -211,13 +205,16 @@ function mountCustomMcpButtons() {
   if (addMcpScreen && !document.getElementById(ADD_MCP_BANNER_ID)) {
     var banner = domEl('div', {
       id: ADD_MCP_BANNER_ID,
-      className: 'ag-ext-add-mcp-banner',
+      className: 'p-3 border-b border-border bg-transparent flex items-center justify-between gap-3 flex-wrap',
       'data-testid': 'add-custom-mcp-banner',
     }, [
-      domEl('span', { textContent: 'Need a custom local command, remote serverUrl, or raw mcp_config.json?' }),
+      domEl('span', {
+        className: 'text-sm text-muted-foreground',
+        textContent: 'Configure custom local stdio, remote serverUrl, or raw mcp_config.json.',
+      }),
       domEl('button', {
         type: 'button',
-        className: 'ag-ext-btn ag-ext-btn-primary',
+        className: NATIVE_BTN_PRIMARY,
         'data-testid': 'add-custom-mcp-banner-button',
         textContent: '+ Custom MCP',
         onClick: function () {
