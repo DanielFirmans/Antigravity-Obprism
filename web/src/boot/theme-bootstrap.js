@@ -33,8 +33,7 @@
   document.documentElement.style.colorScheme = theme;
   document.documentElement.classList.add(theme);
   try {
-    if (window.localStorage && window.localStorage.getItem('ag_liquid_glass') === 'true') {
-      document.documentElement.classList.add('ag-liquid-glass');
-    }
+    document.documentElement.classList.remove('ag-liquid-glass');
+    if (window.localStorage) window.localStorage.removeItem('ag_liquid_glass');
   } catch (e) {}
 })();

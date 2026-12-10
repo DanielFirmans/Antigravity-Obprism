@@ -4,11 +4,30 @@ var STORAGE_KEY = 'ag_obsidian_prism_config_v1';
 var SNAPSHOT_KEY = 'ag_obsidian_prism_snapshots_v1';
 var PRISM_RUNTIME_LS_KEY = 'ag-prism:config';
 var PRISM_VERSION = '1.0.9';
+var ANDROID_PERF_VERSION = 2;
 var DOCK_OPTIONAL_TABS = ['wallpaper', 'mascot', 'ai'];
 var MAX_SNAPSHOTS = 16;
 
+var LEGACY_PERF_MIGRATION_PATCH = {
+  performanceMode: 'performance',
+  targetFps: '60',
+  motionLevel: 'subtle',
+  homeLayout: 'classic',
+  homeMode: 'classic',
+  homeGlow: false,
+  homeRipple: false,
+  ripple: 'off',
+  convRipple: 'off',
+  smoothCaret: false,
+  scrollBottomMotion: 'instant',
+  workbenchEnhancer: 'off',
+  telemetryModule: 'off',
+  androidPerfVersion: ANDROID_PERF_VERSION,
+};
+
 var DEFAULT_CFG = {
   configVersion: 2,
+  androidPerfVersion: ANDROID_PERF_VERSION,
   language: 'auto',
   lang: 'auto',
   themeOverride: 'auto',
@@ -16,9 +35,9 @@ var DEFAULT_CFG = {
   lightPreset: 'crystal',
   darkAura: 'subtle',
   darkAuraStyle: 'prism',
-  motionLevel: 'standard',
-  targetFps: '180',
-  performanceMode: 'balanced',
+  motionLevel: 'subtle',
+  targetFps: '60',
+  performanceMode: 'performance',
   cornerStyle: 'balanced',
   accentTone: 'follow',
   ambientIntensity: '100',
@@ -27,7 +46,7 @@ var DEFAULT_CFG = {
   homeMode: 'classic',
   homeRipple: false,
   ripple: 'off',
-  homeGlow: true,
+  homeGlow: false,
   convRipple: 'off',
   composerRestyle: true,
   composer: 'on',
@@ -37,8 +56,8 @@ var DEFAULT_CFG = {
   sidebar: 'on',
   sidebarCompact: false,
   sidebarNavFold: 'off',
-  smoothCaret: true,
-  scrollBottomMotion: 'smooth',
+  smoothCaret: false,
+  scrollBottomMotion: 'instant',
   codeLigatures: false,
   ignoreReducedMotion: false,
   uiFont: 'default',
@@ -54,12 +73,12 @@ var DEFAULT_CFG = {
   periodicModelPicker: 'off',
   effortSliderModule: 'auto',
   effortMemory: 'on',
-  telemetryModule: 'auto',
+  telemetryModule: 'off',
   telemetryQuotaMode: 'compact',
   telemetrySpeedCard: false,
   telemetryMetrics: '',
   telemetryCardOrder: '',
-  workbenchEnhancer: 'on',
+  workbenchEnhancer: 'off',
   prismDock: 'on',
   prismDockPinned: false,
   hostPerf: 'on',
@@ -232,6 +251,10 @@ function reconcileConfig(rawCfg, prevCfg) {
     }
   }
 
+  base.androidPerfVersion = Number(base.androidPerfVersion) >= ANDROID_PERF_VERSION
+    ? Number(base.androidPerfVersion)
+    : ANDROID_PERF_VERSION;
+
   return base;
 }
 
@@ -240,7 +263,19 @@ function readConfig() {
   if (!raw) return reconcileConfig(DEFAULT_CFG, null);
   try {
     var parsed = JSON.parse(raw);
-    if (isPlainObj(parsed)) return reconcileConfig(parsed, null);
+    if (isPlainObj(parsed)) {
+      if (!(Number(parsed.androidPerfVersion) >= ANDROID_PERF_VERSION)) {
+        var migKeys = Object.keys(LEGACY_PERF_MIGRATION_PATCH);
+        for (var i = 0; i < migKeys.length; i++) {
+          parsed[migKeys[i]] = LEGACY_PERF_MIGRATION_PATCH[migKeys[i]];
+        }
+        var migrated = reconcileConfig(parsed, LEGACY_PERF_MIGRATION_PATCH);
+        lsWrite(STORAGE_KEY, JSON.stringify(migrated));
+        syncAgPrismStorage(migrated);
+        return migrated;
+      }
+      return reconcileConfig(parsed, null);
+    }
   } catch (e) {}
   return reconcileConfig(DEFAULT_CFG, null);
 }
@@ -1382,9 +1417,28 @@ var MOBILE_CSS = [
   '[data-testid="bottom-sheet"] [data-testid="model-selector-panel"] > div:last-child {',
   '  flex-shrink: 0 !important;',
   '}',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"] .ag-cs-prism-rim-cv,',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"] .ag-cs-conv-aura-host,',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"] .ag-cs-ripple-host {',
+  '  display: none !important;',
+  '}',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"] :is(.surface-composer-card, [data-testid="agent-input-box"], [data-testid="model-selector-panel"], .ces-ag-panel-enhanced, [data-testid="side-question-panel"], .ag-cs-ctx-menu) {',
+  '  backdrop-filter: none !important;',
+  '  -webkit-backdrop-filter: none !important;',
+  '}',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]) .agy-home {',
+  '  background-image: radial-gradient(88% 42% at 50% 96%, rgba(56, 189, 248, 0.13) 0%, rgba(129, 140, 248, 0.07) 46%, transparent 78%) !important;',
+  '}',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"][data-ag-cs-theme="light"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]) .agy-home {',
+  '  background-image: radial-gradient(88% 42% at 50% 96%, rgba(37, 99, 235, 0.08) 0%, rgba(124, 58, 237, 0.04) 46%, transparent 78%) !important;',
+  '}',
 ].join('\n');
 
 var DOCK_MOBILE_SHADOW_CSS = [
+  '.prism-dock {',
+  '  backdrop-filter: none !important;',
+  '  -webkit-backdrop-filter: none !important;',
+  '}',
   '@media (max-width: 767px) {',
   '  .prism-dock {',
   '    width: min(100vw, 420px) !important;',
@@ -1558,19 +1612,20 @@ function bootObsidianPrism() {
     var cfgAfterCore = readConfig();
     applyConfigLive(cfgAfterCore, { skipDynamic: true });
 
-    loadScriptOnce('prismDock').then(function (dockRes) {
-      if (dockRes && dockRes.ok) {
-        try {
-          if (window.__agPrismDock && typeof window.__agPrismDock.sync === 'function') {
-            window.__agPrismDock.sync(readConfig());
-          }
-        } catch (e) {}
-        patchDockShadowCss();
-      }
-    });
-
     scheduleIdleTask(function () {
-      syncDynamicChannels(readConfig());
+      loadScriptOnce('prismDock').then(function (dockRes) {
+        if (dockRes && dockRes.ok) {
+          try {
+            if (window.__agPrismDock && typeof window.__agPrismDock.sync === 'function') {
+              window.__agPrismDock.sync(readConfig());
+            }
+          } catch (e) {}
+          patchDockShadowCss();
+        }
+        scheduleIdleTask(function () {
+          syncDynamicChannels(readConfig());
+        });
+      });
     });
   });
 }

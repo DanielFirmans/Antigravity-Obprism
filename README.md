@@ -45,8 +45,8 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 
 * **Modular Core:** Clean separation into 6 standalone subsystems (`modules/*`) with independent test suites.
 * **Native Splash:** Canvas-based dot animation saving ~40 MB RAM with instant startup.
-* **Desktop Mode & Keep Screen On:** Instant toggles in Appearance settings for tablets/DeX viewports and keeping the device display awake (`FLAG_KEEP_SCREEN_ON`).
-* **Obsidian Prism UI Integration (Core 2.38.0 / v2.7.9):** Precompiled browser channels + mobile-first Android WebView bridge (`obsidian_prism_android.js`) with classic centered greeting home layout (`homeLayout: classic`), Effort Slider, Telemetry, Prism Dock drawer from the native top-right header trigger (`△`), and full coexistence with `Desktop Mode` and `Liquid Glass`.
+* **Desktop Mode, Ultra Desktop Mode, Fullscreen & Keep Screen On:** Instant toggles in Appearance settings for tablets/DeX viewports, a wide PC-like **Ultra Desktop Mode** (1080px layout viewport auto-scaled to fit phone screens with a **Fixed Zoom** vs **Auto/Pinch Zoom** toggle), game-style **Immersive Sticky Fullscreen Mode** (hides status/navigation bars + display cutout edge-to-edge + 2-swipe gesture exit guard, enabled by default), and keeping the device display awake (`FLAG_KEEP_SCREEN_ON`).
+* **Obsidian Prism UI Integration (Core 2.38.0 / v2.7.9):** Precompiled browser channels + mobile-first Android WebView bridge (`obsidian_prism_android.js`) tuned for mobile performance (`performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, zero-WebGL default with static CSS home glow, idle-deferred Prism Dock drawer from top-right header trigger `△`, direct GPU `WebView` `LAYER_TYPE_NONE`), classic centered greeting home layout (`homeLayout: classic`), Effort Slider, and full coexistence with `Desktop Mode` and `Keep Screen On`.
 * **Universal ARMv8.0-A Support:** Built-in transparent atomic & SIMD emulation (`liblse_compat.so`) for older CPUs.
 * **Background Micro-Daemon:** Ultra-lightweight `agy-daemon` (<10 MB RAM) with cron scheduler, file watcher, and AI task queue.
 
@@ -57,7 +57,7 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 * **Autonomous Agent:** Plans tasks, edits code across project trees, executes shell tools, and fixes build errors.
 * **Elevated Control (Shizuku):** Direct ADB-level operations (`uid=2000`) without root for package installs and system diagnostics.
 * **Built-in `pkg` Manager:** Fast package manager installing development runtimes (`git`, `python`, `node`, `clang`) from Termux repos.
-* **Adaptive Viewports:** Seamless touch-first mobile UI with optional desktop layout.
+* **Adaptive Viewports:** Seamless touch-first mobile UI with optional Desktop Mode and wide 1080px PC-like Ultra Desktop Mode (selectable Fixed Zoom or Auto/Pinch Zoom).
 * **In-Place Upgrades:** Consistent keystore guarantees updating APKs without losing sessions or workspace data.
 
 ---
@@ -103,7 +103,7 @@ antigravity/
 │   ├── builder/        # Gradle-free APK builder (javac, D8, aapt, zipalign, apksigner)
 │   └── runner/         # Standalone runtime preparation, port probe, E2E tests
 ├── app/                # Android host app (native splash, WebView, system bridges)
-├── web/                # Local web frontend, desktop mode toggle, Liquid Glass, Obsidian Prism
+├── web/                # Local web frontend, desktop mode toggle, Keep Screen On, Obsidian Prism
 ├── env/                # Bionic userspace, Termux overlay, pkg manager, liblse_compat
 ├── tools/              # Build helpers (android.jar, r8.jar, build_obsidian_prism.mjs)
 ├── third_party/        # Third-party upstream sources (obsidian-prism)

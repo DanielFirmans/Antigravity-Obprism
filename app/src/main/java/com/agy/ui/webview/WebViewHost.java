@@ -1,12 +1,15 @@
 package com.agy.ui.webview;
 
 import android.content.Context;
+import android.view.View;
 import android.webkit.WebView;
 
 import com.agy.bridge.AndroidBridge;
 import com.agy.oauth.OAuthManager;
 import com.agy.theme.ThemeManager;
 import com.agy.util.CoreUrl;
+
+import org.json.JSONObject;
 
 /**
  * Builds and configures the single WebView that hosts *our* patched UI
@@ -57,6 +60,19 @@ public final class WebViewHost {
                 }
             }
         });
+        this.webView.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                int newWidth = right - left;
+                int oldWidth = oldRight - oldLeft;
+                if (newWidth > 0 && newWidth != oldWidth
+                        && DesktopModePrefs.isUltraDesktopMode(context)
+                        && DesktopModePrefs.isUltraDesktopFixedZoom(context)) {
+                    syncUltraDesktopFixedViewport(newWidth);
+                }
+            }
+        });
     }
 
     public WebViewHost(Context context, ThemeManager theme, OAuthManager oauth,
@@ -94,8 +110,65 @@ public final class WebViewHost {
         webView.post(new Runnable() {
             @Override
             public void run() {
-                WebSettingsFactory.applyDesktopMode(webView, enabled);
-                webView.reload();
+                WebSettingsFactory.applyViewportMode(
+                        webView, enabled, DesktopModePrefs.isUltraDesktopMode(context),
+                        DesktopModePrefs.isUltraDesktopFixedZoom(context));
+                loadApp();
+            }
+        });
+    }
+
+    public boolean isUltraDesktopMode() {
+        return DesktopModePrefs.isUltraDesktopMode(context);
+    }
+
+    public void setUltraDesktopMode(boolean enabled) {
+        DesktopModePrefs.setUltraDesktopMode(context, enabled);
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                WebSettingsFactory.applyViewportMode(
+                        webView, DesktopModePrefs.isDesktopMode(context), enabled,
+                        DesktopModePrefs.isUltraDesktopFixedZoom(context));
+                loadApp();
+            }
+        });
+    }
+
+    public boolean isUltraDesktopFixedZoom() {
+        return DesktopModePrefs.isUltraDesktopFixedZoom(context);
+    }
+
+    public void setUltraDesktopFixedZoom(final boolean fixed) {
+        DesktopModePrefs.setUltraDesktopFixedZoom(context, fixed);
+        if (!DesktopModePrefs.isUltraDesktopMode(context)) {
+            return;
+        }
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                WebSettingsFactory.applyViewportMode(
+                        webView, DesktopModePrefs.isDesktopMode(context), true, fixed);
+                loadApp();
+            }
+        });
+    }
+
+    private void syncUltraDesktopFixedViewport(int widthPx) {
+        float scale = WebSettingsFactory.computeUltraDesktopScaleForWidthPx(context, widthPx);
+        final String content = AppHtmlInjector.buildUltraDesktopViewportContent(true, scale);
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                if (webView == null) {
+                    return;
+                }
+                String js = "(function(){var m=document.querySelector('meta[name=\"viewport\"]');"
+                        + "if(m)m.setAttribute('content'," + JSONObject.quote(content) + ");})();";
+                try {
+                    webView.evaluateJavascript(js, null);
+                } catch (Throwable ignored) {
+                }
             }
         });
     }

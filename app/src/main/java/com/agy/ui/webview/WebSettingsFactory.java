@@ -1,5 +1,6 @@
 package com.agy.ui.webview;
 
+import android.content.Context;
 import android.os.Build;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -12,6 +13,8 @@ import com.agy.runtime.RuntimeConfig;
 public final class WebSettingsFactory {
 
     private static final String TAG = "WebViewHost";
+
+    public static final int ULTRA_DESKTOP_WIDTH_PX = 1080;
 
     public static final String DESKTOP_UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -39,7 +42,9 @@ public final class WebSettingsFactory {
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         boolean desktop = DesktopModePrefs.isDesktopMode(view.getContext());
-        applyDesktopMode(view, desktop);
+        boolean ultraDesktop = DesktopModePrefs.isUltraDesktopMode(view.getContext());
+        boolean ultraFixedZoom = DesktopModePrefs.isUltraDesktopFixedZoom(view.getContext());
+        applyViewportMode(view, desktop, ultraDesktop, ultraFixedZoom);
 
         // The app document uses its pinned HTTPS loopback origin; file:// access
         // and HTTP mixed content are not needed and expand the bridge attack surface.
@@ -66,13 +71,51 @@ public final class WebSettingsFactory {
         }
     }
 
+    public static float computeUltraDesktopScale(Context context, WebView view) {
+        int widthPx = (view != null && view.getWidth() > 0)
+                ? view.getWidth()
+                : context.getResources().getDisplayMetrics().widthPixels;
+        return computeUltraDesktopScaleForWidthPx(context, widthPx);
+    }
+
+    public static float computeUltraDesktopScaleForWidthPx(Context context, int widthPx) {
+        float density = context.getResources().getDisplayMetrics().density;
+        float widthDp = (density > 0f && widthPx > 0) ? (widthPx / density) : 390f;
+        float scale = widthDp / (float) ULTRA_DESKTOP_WIDTH_PX;
+        if (scale > 1.0f) {
+            return 1.0f;
+        }
+        if (scale < 0.25f) {
+            return 0.25f;
+        }
+        return scale;
+    }
+
     public static void applyDesktopMode(WebView view, boolean desktop) {
+        applyViewportMode(view, desktop, DesktopModePrefs.isUltraDesktopMode(view.getContext()));
+    }
+
+    public static void applyViewportMode(WebView view, boolean desktop, boolean ultraDesktop) {
+        applyViewportMode(view, desktop, ultraDesktop,
+                DesktopModePrefs.isUltraDesktopFixedZoom(view.getContext()));
+    }
+
+    public static void applyViewportMode(WebView view, boolean desktop, boolean ultraDesktop,
+                                         boolean ultraFixedZoom) {
         WebSettings settings = view.getSettings();
         if (defaultUserAgent == null) {
             defaultUserAgent = settings.getUserAgentString();
         }
-        settings.setUserAgentString(desktop ? DESKTOP_UA : defaultUserAgent);
-        settings.setUseWideViewPort(desktop);
-        settings.setLoadWithOverviewMode(desktop);
+        boolean effectiveDesktop = desktop || ultraDesktop;
+        boolean lockZoom = ultraDesktop && ultraFixedZoom;
+        settings.setUserAgentString(effectiveDesktop ? DESKTOP_UA : defaultUserAgent);
+        settings.setUseWideViewPort(effectiveDesktop);
+        settings.setLoadWithOverviewMode(effectiveDesktop);
+        settings.setSupportZoom(!lockZoom);
+        settings.setBuiltInZoomControls(!lockZoom);
+        settings.setDisplayZoomControls(false);
+        settings.setLayoutAlgorithm(WebSettings.LayoutAlgorithm.NORMAL);
+        settings.setTextZoom(100);
+        view.setInitialScale(0);
     }
 }

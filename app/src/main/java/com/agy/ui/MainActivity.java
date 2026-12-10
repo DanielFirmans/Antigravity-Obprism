@@ -152,6 +152,8 @@ public class MainActivity extends Activity
         rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(themeManager.getBackgroundColor());
         setContentView(rootLayout);
+        FullscreenController.attachInsetsListener(this, rootLayout);
+        applyFullscreenMode(isFullscreenMode());
 
         rootLayout.addView(webViewHost.getWebView(), ViewParams.full());
 
@@ -228,6 +230,34 @@ public class MainActivity extends Activity
         }
     }
 
+    public boolean isUltraDesktopMode() {
+        return webViewHost != null
+                ? webViewHost.isUltraDesktopMode()
+                : DesktopModePrefs.isUltraDesktopMode(this);
+    }
+
+    public void setUltraDesktopMode(boolean enabled) {
+        if (webViewHost != null) {
+            webViewHost.setUltraDesktopMode(enabled);
+        } else {
+            DesktopModePrefs.setUltraDesktopMode(this, enabled);
+        }
+    }
+
+    public boolean isUltraDesktopFixedZoom() {
+        return webViewHost != null
+                ? webViewHost.isUltraDesktopFixedZoom()
+                : DesktopModePrefs.isUltraDesktopFixedZoom(this);
+    }
+
+    public void setUltraDesktopFixedZoom(boolean fixed) {
+        if (webViewHost != null) {
+            webViewHost.setUltraDesktopFixedZoom(fixed);
+        } else {
+            DesktopModePrefs.setUltraDesktopFixedZoom(this, fixed);
+        }
+    }
+
     public boolean isKeepScreenOn() {
         return KeepScreenOnPrefs.isKeepScreenOn(this);
     }
@@ -246,6 +276,30 @@ public class MainActivity extends Activity
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+    }
+
+    public boolean isFullscreenMode() {
+        return FullscreenPrefs.isFullscreen(this);
+    }
+
+    public void setFullscreenMode(boolean enabled) {
+        FullscreenPrefs.setFullscreen(this, enabled);
+        applyFullscreenMode(enabled);
+        if (themeManager != null) {
+            themeManager.applyToActivity(this);
+        }
+    }
+
+    private void applyFullscreenMode(boolean enabled) {
+        FullscreenController.apply(this, rootLayout, enabled);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applyFullscreenMode(isFullscreenMode());
         }
     }
 
@@ -295,6 +349,7 @@ public class MainActivity extends Activity
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         refreshTheme();
+        applyFullscreenMode(isFullscreenMode());
     }
 
     @Override
@@ -319,6 +374,7 @@ public class MainActivity extends Activity
         activityResumed = true;
         activeActivity = this;
         applyKeepScreenOn(isKeepScreenOn());
+        applyFullscreenMode(isFullscreenMode());
         if (webViewHost != null) {
             AppLifecycle.resume(webViewHost.getWebView());
         }

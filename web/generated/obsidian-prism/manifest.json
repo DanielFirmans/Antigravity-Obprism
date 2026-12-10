@@ -1,6 +1,6 @@
 {
   "version": "1.0.9",
-  "generatedAt": "2026-12-09T16:31:13.438Z",
+  "generatedAt": "2026-12-10T04:43:03.514Z",
   "defaults": {
     "configVersion": 2,
     "language": "auto",
@@ -9,26 +9,27 @@
     "lightPreset": "crystal",
     "darkAura": "subtle",
     "darkAuraStyle": "prism",
-    "motionLevel": "standard",
-    "performanceMode": "balanced",
+    "motionLevel": "subtle",
+    "targetFps": "60",
+    "performanceMode": "performance",
     "cornerStyle": "balanced",
     "accentTone": "follow",
     "ambientIntensity": "100",
     "logoInk": "accent",
     "homeLayout": "classic",
     "homeRipple": false,
-    "homeGlow": true,
+    "homeGlow": false,
     "convRipple": "off",
     "composerRestyle": true,
     "sidebarRestyle": true,
-    "smoothCaret": true,
-    "scrollBottomMotion": "smooth",
+    "smoothCaret": false,
+    "scrollBottomMotion": "instant",
     "mascot": "off",
     "periodicModelPicker": "off",
     "effortSliderModule": "auto",
-    "telemetryModule": "auto",
+    "telemetryModule": "off",
     "telemetryQuotaMode": "compact",
-    "workbenchEnhancer": "on",
+    "workbenchEnhancer": "off",
     "prismDock": "on",
     "prismDockPinned": false,
     "hostPerf": "on",
@@ -55,13 +56,13 @@
   "channels": {
     "core": {
       "file": "ch1-core.js",
-      "bytes": 428868,
-      "sha256": "f139c010e723ba5bd89248e12b0f66c2445fdf8e11673476af0924c0eebb5720"
+      "bytes": 428889,
+      "sha256": "5ae2cec5e6ee689ff5a59cd80ce38da7330959c0adf189c98cb69659ce4b78d5"
     },
     "prismDock": {
       "file": "ch20-prism-dock.js",
-      "bytes": 287501,
-      "sha256": "e99759a1117bc5cf3a730554ee2b390fc9a01aaaa44a75b93b951ea8f8a044dd"
+      "bytes": 287641,
+      "sha256": "37c1fa919695c69ef204fb7dfe4834da69f195e6c9316cb91bcf57a18ec92fe3"
     },
     "workbenchEnhancer": {
       "file": "ch15-workbench-enhancer.js",
@@ -90,13 +91,13 @@
     },
     "visualAccents": {
       "file": "ch21-visual-accents.js",
-      "bytes": 35300,
-      "sha256": "0f074b0ae3649c15ff79ee5f06b31d8f4a6a0a2c013a365bba056644176b86ba"
+      "bytes": 35301,
+      "sha256": "8b69a666ddd1c0d8a3d365262b8515e56ea23bd010e031a1a8e845c529ff08bb"
     },
     "hostPerf": {
       "file": "ch26-host-perf.js",
-      "bytes": 24238,
-      "sha256": "647bbdeecf483ae87ceb2315972fb7b481bb42fd330f33522ee731c5e6e6b577"
+      "bytes": 24239,
+      "sha256": "2f7a0c5327c2627fca7027552e0dd0a4a4a49a0b6b9e15338ea930d4f96fdf3d"
     }
   }
 }

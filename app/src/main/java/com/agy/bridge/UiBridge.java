@@ -68,6 +68,42 @@ public final class UiBridge {
         });
     }
 
+    public boolean isUltraDesktopMode() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.isUltraDesktopMode() : false;
+    }
+
+    public void setUltraDesktopMode(final boolean enabled) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setUltraDesktopMode(enabled);
+            }
+        });
+    }
+
+    public boolean isUltraDesktopFixedZoom() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.isUltraDesktopFixedZoom() : true;
+    }
+
+    public void setUltraDesktopFixedZoom(final boolean fixed) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setUltraDesktopFixedZoom(fixed);
+            }
+        });
+    }
+
     public boolean isKeepScreenOn() {
         final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
         return host != null ? host.isKeepScreenOn() : false;
@@ -82,6 +118,24 @@ public final class UiBridge {
             @Override
             public void run() {
                 host.setKeepScreenOn(enabled);
+            }
+        });
+    }
+
+    public boolean isFullscreenMode() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.isFullscreenMode() : true;
+    }
+
+    public void setFullscreenMode(final boolean enabled) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setFullscreenMode(enabled);
             }
         });
     }

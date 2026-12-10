@@ -99,6 +99,26 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public boolean isUltraDesktopMode() {
+        return ui.isUltraDesktopMode();
+    }
+
+    @JavascriptInterface
+    public void setUltraDesktopMode(boolean enabled) {
+        ui.setUltraDesktopMode(enabled);
+    }
+
+    @JavascriptInterface
+    public boolean isUltraDesktopFixedZoom() {
+        return ui.isUltraDesktopFixedZoom();
+    }
+
+    @JavascriptInterface
+    public void setUltraDesktopFixedZoom(boolean fixed) {
+        ui.setUltraDesktopFixedZoom(fixed);
+    }
+
+    @JavascriptInterface
     public boolean isKeepScreenOn() {
         return ui.isKeepScreenOn();
     }
@@ -106,6 +126,16 @@ public final class AndroidBridge {
     @JavascriptInterface
     public void setKeepScreenOn(boolean enabled) {
         ui.setKeepScreenOn(enabled);
+    }
+
+    @JavascriptInterface
+    public boolean isFullscreenMode() {
+        return ui.isFullscreenMode();
+    }
+
+    @JavascriptInterface
+    public void setFullscreenMode(boolean enabled) {
+        ui.setFullscreenMode(enabled);
     }
 
     // Native-only helpers used while preparing the trusted app document.

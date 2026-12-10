@@ -23,7 +23,7 @@ graph TD
 
     subgraph Bridge_Layer ["Bridge & Security"]
         MA --> AB["AndroidBridge (JavascriptInterface 'Android')"]
-        AB --> UB["UiBridge (onUiReady, fatal errors, desktop mode, keep screen on)"]
+        AB --> UB["UiBridge (onUiReady, fatal errors, desktop/ultra-desktop mode, fullscreen, keep screen on)"]
         AB --> TB["ThemeBridge (Синхронизация тем)"]
         AB --> EB["EngineBridge (Статус и параметры ядра)"]
         AB --> ECJ["EngineConfigJson (Сериализация конфигурации)"]
@@ -95,19 +95,21 @@ graph TD
 
 ### 2.2. WebView, UI и загрузка приложения (`com.agy.ui`)
 
-- **Двухфазная схема запуска (Splash & Ready Flow)**:
+- **Двухфазная схема запуска (Splash & Ready Flow) и WebView GPU (`WebViewFactory`)**:
   1. `MainActivity` стартует с нативным Canvas-экраном (`NativeSplashDotsView`), не инициализируя тяжелый Chromium WebView для анимации трех точек (экономия ~40 МБ RAM).
-  2. Параллельно `CoreServerService` распаковывает ядро и ожидает готовности локального HTTPS порта (зонд `CoreReadyProbe`).
-  3. После ответа порта `WebViewHost.loadApp()` инжектирует HTML и конфигурацию.
-  4. Скрытие сплэша происходит только по сигналу первого рендера из JavaScript (`window.Android.onUiReady()`), исключая мерцание белого экрана.
+  2. `WebViewFactory` оставляет `LAYER_TYPE_NONE` (при активном `android:hardwareAccelerated="true"` в манифесте), избегая лишнего полноэкранного копирования FBO-слоя.
+  3. Параллельно `CoreServerService` распаковывает ядро и ожидает готовности локального HTTPS порта (зонд `CoreReadyProbe`).
+  4. После ответа порта `WebViewHost.loadApp()` инжектирует HTML и конфигурацию.
+  5. Скрытие сплэша происходит только по сигналу первого рендера из JavaScript (`window.Android.onUiReady()`), исключая мерцание белого экрана.
 - **`LocalAssetServer`**:
   - Перехватывает вызовы `shouldInterceptRequest` в `AgyWebViewClient` для Same-Origin адреса `https://127.0.0.1:<port>/*`.
   - Статические файлы (`files/web/*`) отдаются напрямую из локального кэша приложения в памяти, не нагружая Go-сервер ядра. RPC и веб-сокеты (`/exa.*`, `/jetski.*`, streaming) прозрачно пропускаются к ядру.
 - **`LoopbackSidecarProxy`**:
   - Перехватывает локальные HTTP-запросы sidecar-фреймов (`http://localhost:<port>` / `http://127.0.0.1:<port>`, кроме портов ядра и `SystemGatewayServer`), сохраняет токен из `?token=...` для порта и проксирует последующие `GET`/`HEAD`-запросы с заголовком `X-Sidecar-Token`, решая проблему блокировки cross-site cookie в WebView.
-- **`AppHtmlInjector`**:
+- **`AppHtmlInjector` и `AppLoader` (`DesktopModePrefs`)**:
   - Внедряет в `<head>` веб-бандла строгую директиву Content-Security-Policy (CSP).
-  - Инициализирует глобальные объекты `window.__APP_CONFIG__`, `window.__AG_ENDPOINTS__`, `window.__AG_CSRF__` и одноразовый криптографический токен `blobBridgeToken`.
+  - Инициализирует глобальные объекты `window.__APP_CONFIG__`, `window.__AG_ENDPOINTS__`, `window.__AG_CSRF__`, `__AG_ULTRA_DESKTOP__`, `__AG_ULTRA_DESKTOP_FIXED_ZOOM__` и одноразовый криптографический токен `blobBridgeToken`.
+  - При активном режиме **Ultra Desktop Mode** (`ultra_desktop_mode` в `DesktopModePrefs`) заменяет `<meta name="viewport">` на ширину `1080px`, включает `NORMAL` layout algorithm + `textZoom=100` + `-webkit-text-size-adjust: 100%` против font-boosting и поддерживает переключатель `ultra_desktop_fixed_zoom` (**ON**: фиксированный масштаб `widthDp / 1080` c `user-scalable=no` и живым пересчетом при смене ширины экрана, предотвращающий авто-зум при фокусе поля ввода; **OFF**: свободный pinch-zoom и авто-зум). Документ перезагружается через `loadDataWithBaseURL` с уникальным `vp`-параметром для чистого переключения масштаба.
 - **Файловый пикер и загрузки (`FileDownloader`)**:
   - Обрабатывает загрузки обычных файлов и Base64 Blobs (`saveBlob`).
   - Поддерживает выбор файлов и папок через Storage Access Framework (SAF) и сохранение персистентных разрешений (`takePersistableUriPermission`).
@@ -138,7 +140,10 @@ graph TD
 Класс `AndroidBridge` предоставляет минимальный, жестко изолированный интерфейс для фронтенда (`@JavascriptInterface`).
 
 - **Защита от сторонних фреймов:** Опасные операции (`onUiReady`, `onUiError`, `saveBlob`) требуют передачи криптографического токена `blobBridgeToken`, известного только доверенному верхнеуровневому документу. Сравнение токенов производится через `MessageDigest.isEqual` во избежание timing-атак.
-- **UI-настройки активности (`KeepScreenOnPrefs` / `UiBridge`):** `MainActivity` хранит настройку `keep_screen_on` в `SharedPreferences` (`agy_prefs`) и применяет/снимает `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` при старте, возврате в фокус и переключении из Appearance settings.
+- **UI-настройки активности (`DesktopModePrefs`, `FullscreenPrefs`/`FullscreenController`, `KeepScreenOnPrefs` / `UiBridge`):**
+  - `MainActivity` и `WebViewHost` сохраняют настройки `desktop_mode`, `ultra_desktop_mode`, `ultra_desktop_fixed_zoom`, `fullscreen_mode` (по умолчанию `true`) и `keep_screen_on` в `SharedPreferences` (`agy_prefs`).
+  - `FullscreenController` реализует игровой режим **Immersive Sticky Fullscreen** (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` / `SYSTEM_UI_FLAG_IMMERSIVE_STICKY`, расширяет отображение в вырез экрана `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` на API 28+, защищает от случайного выхода с одного свайпа, корректно применяет нижний отступ `WindowInsets.Type.ime()` под клавиатуру и синхронизирован с `ActivityPainter` через `setSystemBarsAppearance` на API 30+).
+  - `WebSettingsFactory.applyViewportMode()` управляет профилем User-Agent/Viewport, а `KeepScreenOnPrefs` контролирует `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON`.
 - **Изоляция:** Из интерфейса `AndroidBridge` исключен доступ к выполнению шелла, отправке произвольных нотификаций и прямому доступу к Shizuku. Все привилегированные операции вынесены в локальный шлюз `SystemGatewayServer`.
 
 ### 2.5. Динамические иконки и темы (`com.agy.theme`)

@@ -3,11 +3,30 @@ var STORAGE_KEY = 'ag_obsidian_prism_config_v1';
 var SNAPSHOT_KEY = 'ag_obsidian_prism_snapshots_v1';
 var PRISM_RUNTIME_LS_KEY = 'ag-prism:config';
 var PRISM_VERSION = '1.0.9';
+var ANDROID_PERF_VERSION = 2;
 var DOCK_OPTIONAL_TABS = ['wallpaper', 'mascot', 'ai'];
 var MAX_SNAPSHOTS = 16;
 
+var LEGACY_PERF_MIGRATION_PATCH = {
+  performanceMode: 'performance',
+  targetFps: '60',
+  motionLevel: 'subtle',
+  homeLayout: 'classic',
+  homeMode: 'classic',
+  homeGlow: false,
+  homeRipple: false,
+  ripple: 'off',
+  convRipple: 'off',
+  smoothCaret: false,
+  scrollBottomMotion: 'instant',
+  workbenchEnhancer: 'off',
+  telemetryModule: 'off',
+  androidPerfVersion: ANDROID_PERF_VERSION,
+};
+
 var DEFAULT_CFG = {
   configVersion: 2,
+  androidPerfVersion: ANDROID_PERF_VERSION,
   language: 'auto',
   lang: 'auto',
   themeOverride: 'auto',
@@ -15,9 +34,9 @@ var DEFAULT_CFG = {
   lightPreset: 'crystal',
   darkAura: 'subtle',
   darkAuraStyle: 'prism',
-  motionLevel: 'standard',
-  targetFps: '180',
-  performanceMode: 'balanced',
+  motionLevel: 'subtle',
+  targetFps: '60',
+  performanceMode: 'performance',
   cornerStyle: 'balanced',
   accentTone: 'follow',
   ambientIntensity: '100',
@@ -26,7 +45,7 @@ var DEFAULT_CFG = {
   homeMode: 'classic',
   homeRipple: false,
   ripple: 'off',
-  homeGlow: true,
+  homeGlow: false,
   convRipple: 'off',
   composerRestyle: true,
   composer: 'on',
@@ -36,8 +55,8 @@ var DEFAULT_CFG = {
   sidebar: 'on',
   sidebarCompact: false,
   sidebarNavFold: 'off',
-  smoothCaret: true,
-  scrollBottomMotion: 'smooth',
+  smoothCaret: false,
+  scrollBottomMotion: 'instant',
   codeLigatures: false,
   ignoreReducedMotion: false,
   uiFont: 'default',
@@ -53,12 +72,12 @@ var DEFAULT_CFG = {
   periodicModelPicker: 'off',
   effortSliderModule: 'auto',
   effortMemory: 'on',
-  telemetryModule: 'auto',
+  telemetryModule: 'off',
   telemetryQuotaMode: 'compact',
   telemetrySpeedCard: false,
   telemetryMetrics: '',
   telemetryCardOrder: '',
-  workbenchEnhancer: 'on',
+  workbenchEnhancer: 'off',
   prismDock: 'on',
   prismDockPinned: false,
   hostPerf: 'on',
@@ -231,6 +250,10 @@ function reconcileConfig(rawCfg, prevCfg) {
     }
   }
 
+  base.androidPerfVersion = Number(base.androidPerfVersion) >= ANDROID_PERF_VERSION
+    ? Number(base.androidPerfVersion)
+    : ANDROID_PERF_VERSION;
+
   return base;
 }
 
@@ -239,7 +262,19 @@ function readConfig() {
   if (!raw) return reconcileConfig(DEFAULT_CFG, null);
   try {
     var parsed = JSON.parse(raw);
-    if (isPlainObj(parsed)) return reconcileConfig(parsed, null);
+    if (isPlainObj(parsed)) {
+      if (!(Number(parsed.androidPerfVersion) >= ANDROID_PERF_VERSION)) {
+        var migKeys = Object.keys(LEGACY_PERF_MIGRATION_PATCH);
+        for (var i = 0; i < migKeys.length; i++) {
+          parsed[migKeys[i]] = LEGACY_PERF_MIGRATION_PATCH[migKeys[i]];
+        }
+        var migrated = reconcileConfig(parsed, LEGACY_PERF_MIGRATION_PATCH);
+        lsWrite(STORAGE_KEY, JSON.stringify(migrated));
+        syncAgPrismStorage(migrated);
+        return migrated;
+      }
+      return reconcileConfig(parsed, null);
+    }
   } catch (e) {}
   return reconcileConfig(DEFAULT_CFG, null);
 }

@@ -94,7 +94,9 @@ def patch_main(file_path):
 
     if (
         ("Desktop Mode" in content or "ag_desktop_mode" in content)
-        and ("Liquid Glass" in content or "ag_liquid_glass" in content)
+        and ("Ultra Desktop Mode" in content or "ag_ultra_desktop_mode" in content)
+        and ("Ultra Desktop: Fixed Zoom" in content or "ag_ultra_desktop_fixed_zoom" in content)
+        and ("Fullscreen Mode" in content or "ag_fullscreen_mode" in content)
         and ("Keep Screen On" in content or "ag_keep_screen_on" in content)
     ):
         if folder_patched or files_btn_patched:
@@ -139,12 +141,24 @@ def patch_main(file_path):
         f"var onDesktopToggle=(0,{react_id}.useCallback)(v=>{{"
         "setIsDesktop(v);try{localStorage.setItem('ag_desktop_mode',String(v));"
         "if(window.Android&&typeof window.Android.setDesktopMode==='function')window.Android.setDesktopMode(v)}catch(_){}},[]);"
-        f"var [isLiquidGlass,setIsLiquidGlass]=(0,{react_id}.useState)(()=>{{"
-        "try{return localStorage.getItem('ag_liquid_glass')==='true'}catch(_){return !1}});"
-        f"var onLiquidGlassToggle=(0,{react_id}.useCallback)(v=>{{"
-        "setIsLiquidGlass(v);try{localStorage.setItem('ag_liquid_glass',String(v));"
-        "if(window.__agLiquidGlass&&typeof window.__agLiquidGlass.setEnabled==='function'){window.__agLiquidGlass.setEnabled(v)}"
-        "else{document.documentElement.classList.toggle('ag-liquid-glass',!!v)}}catch(_){}},[]);"
+        f"var [isUltraDesktop,setIsUltraDesktop]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.isUltraDesktopMode==='function')return window.Android.isUltraDesktopMode();"
+        "var s=localStorage.getItem('ag_ultra_desktop_mode');return s===null?!1:s==='true'}catch(_){return !1}});"
+        f"var onUltraDesktopToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsUltraDesktop(v);try{localStorage.setItem('ag_ultra_desktop_mode',String(v));"
+        "if(window.Android&&typeof window.Android.setUltraDesktopMode==='function')window.Android.setUltraDesktopMode(v)}catch(_){}},[]);"
+        f"var [isUltraDesktopFixedZoom,setIsUltraDesktopFixedZoom]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.isUltraDesktopFixedZoom==='function')return window.Android.isUltraDesktopFixedZoom();"
+        "var s=localStorage.getItem('ag_ultra_desktop_fixed_zoom');return s===null?!0:s==='true'}catch(_){return !0}});"
+        f"var onUltraDesktopFixedZoomToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsUltraDesktopFixedZoom(v);try{localStorage.setItem('ag_ultra_desktop_fixed_zoom',String(v));"
+        "if(window.Android&&typeof window.Android.setUltraDesktopFixedZoom==='function')window.Android.setUltraDesktopFixedZoom(v)}catch(_){}},[]);"
+        f"var [isFullscreen,setIsFullscreen]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.isFullscreenMode==='function')return window.Android.isFullscreenMode();"
+        "var s=localStorage.getItem('ag_fullscreen_mode');return s===null?!0:s==='true'}catch(_){return !0}});"
+        f"var onFullscreenToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsFullscreen(v);try{localStorage.setItem('ag_fullscreen_mode',String(v));"
+        "if(window.Android&&typeof window.Android.setFullscreenMode==='function')window.Android.setFullscreenMode(v)}catch(_){}},[]);"
         f"var [isKeepScreenOn,setIsKeepScreenOn]=(0,{react_id}.useState)(()=>{{"
         "try{if(window.Android&&typeof window.Android.isKeepScreenOn==='function')return window.Android.isKeepScreenOn();"
         "var s=localStorage.getItem('ag_keep_screen_on');return s===null?!1:s==='true'}catch(_){return !1}});"
@@ -186,8 +200,12 @@ def patch_main(file_path):
         orig_theme
         + f',{react_id}.createElement({item_comp},{{label:"Desktop Mode",description:"Use desktop viewport and user agent for the workspace",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isDesktop,onCheckedChange:onDesktopToggle}})}})'
-        + f',{react_id}.createElement({item_comp},{{label:"Liquid Glass",description:"Enable frosted liquid glass blur and translucent surfaces",'
-        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isLiquidGlass,onCheckedChange:onLiquidGlassToggle}})}})'
+        + f',{react_id}.createElement({item_comp},{{label:"Ultra Desktop Mode",description:"Wide PC-like desktop workspace (1080px viewport) with scaled-down elements",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isUltraDesktop,onCheckedChange:onUltraDesktopToggle}})}})'
+        + f',{react_id}.createElement({item_comp},{{label:"Ultra Desktop: Fixed Zoom",description:"Lock zoom while typing prompts (ON = fixed, OFF = auto-zoom & pinch zoom)",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isUltraDesktopFixedZoom,onCheckedChange:onUltraDesktopFixedZoomToggle}})}})'
+        + f',{react_id}.createElement({item_comp},{{label:"Fullscreen Mode",description:"Hide status and navigation bars with 2-swipe gesture guard like games",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isFullscreen,onCheckedChange:onFullscreenToggle}})}})'
         + f',{react_id}.createElement({item_comp},{{label:"Keep Screen On",description:"Keep the device screen awake while Antigravity is open",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isKeepScreenOn,onCheckedChange:onKeepScreenOnToggle}})}})'
     )
@@ -198,7 +216,7 @@ def patch_main(file_path):
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-    print("[web-patch] Successfully patched Desktop Mode, Liquid Glass, and Keep Screen On toggles into main.js")
+    print("[web-patch] Successfully patched Desktop Mode, Ultra Desktop Mode, Fixed Zoom, Fullscreen Mode, and Keep Screen On toggles into main.js")
     return True
 
 if __name__ == "__main__":

@@ -12,6 +12,5 @@ if (!doc) return;
 installTaps(doc);
 installViewport(global, doc);
 installGpu(doc);
-installLiquidGlass(global, doc);
 
 global.__agWebOptimizations = { installed: true };

@@ -118,7 +118,7 @@ web/
 | **`patches/touch_model_menu.js`** | IIFE | ~6.7 KB | Адаптация hover-меню выбора моделей Base UI под сенсорный ввод. |
 | **`patches/theme_sync.js`** | IIFE | ~4.7 KB | MutationObserver за классами `<html>`/`<body>` и передача смены темы в нативный Android. |
 | **`patches/startup_ready.js`** | IIFE | ~4.7 KB | Детектор первого полезного рендера DOM и перехватчик JS-ошибок для `AndroidBridge`. |
-| **`patches/obsidian_prism_android.js`** | IIFE | ~55 KB | Мобильный адаптер Obsidian Prism v1.0.9 для Android WebView (Core 2.38.0, `homeLayout: classic`, стилизация Prism Dock / bottom-sheet, локальные RPC-шимы). |
+| **`patches/obsidian_prism_android.js`** | IIFE | ~55 KB | Мобильный адаптер Obsidian Prism v1.0.9 для Android WebView (Core 2.38.0, профиль `performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, статичный CSS glow без WebGL, отложенная idle-загрузка Dock, `homeLayout: classic`, стилизация Dock / bottom-sheet, локальные RPC-шимы). |
 | **`main.js`** | Raw + Patch | ~13.8 MB | Рабочий бандл React UI (Core 2.38.0), пропатченный скриптом `patch_main.py`. |
 
 ### Проверка валидности (Verification)
@@ -130,14 +130,14 @@ web/
 
 Скрипт [`patch_main.py`](patch_main.py) выполняет динамическую модификацию скомпилированного и обфусцированного бандла `main.js`:
 
-1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Liquid Glass"` / `"ag_liquid_glass"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
-2. **Внедрение Appearance Toggles (Desktop Mode, Liquid Glass, Keep Screen On)**:
+1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Ultra Desktop Mode"` / `"ag_ultra_desktop_mode"`, `"Ultra Desktop: Fixed Zoom"` / `"ag_ultra_desktop_fixed_zoom"`, `"Fullscreen Mode"` / `"ag_fullscreen_mode"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
+2. **Внедрение Appearance Toggles (Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Fullscreen Mode, Keep Screen On)**:
    - Находится сигнатура хуков компонента Appearance:
      ```python
      hook_pattern = re.compile(r'(var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+=>\s*[A-Za-z0-9_$]+=>\{.*?\};)')
      ```
-   - Внедряются React-хуки `useState` и `useCallback` для `Desktop Mode` (`window.Android.isDesktopMode/setDesktopMode` + `ag_desktop_mode`), `Liquid Glass` (`window.__agLiquidGlass` + `ag_liquid_glass`) и `Keep Screen On` (`window.Android.isKeepScreenOn/setKeepScreenOn` + `ag_keep_screen_on`).
-   - Находится вызов `createElement` для секции `{label:"Theme"}` и сразу за ним инжектируются элементы настройки Desktop Mode, Liquid Glass и Keep Screen On с переключателями (`Switch`).
+   - Внедряются React-хуки `useState` и `useCallback` для `Desktop Mode` (`window.Android.isDesktopMode/setDesktopMode` + `ag_desktop_mode`), `Ultra Desktop Mode` (`window.Android.isUltraDesktopMode/setUltraDesktopMode` + `ag_ultra_desktop_mode`), `Ultra Desktop: Fixed Zoom` (`window.Android.isUltraDesktopFixedZoom/setUltraDesktopFixedZoom` + `ag_ultra_desktop_fixed_zoom`), `Fullscreen Mode` (`window.Android.isFullscreenMode/setFullscreenMode` + `ag_fullscreen_mode`) и `Keep Screen On` (`window.Android.isKeepScreenOn/setKeepScreenOn` + `ag_keep_screen_on`).
+   - Находится вызов `createElement` для секции `{label:"Theme"}` и сразу за ним инжектируются элементы настройки Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Fullscreen Mode и Keep Screen On с переключателями (`Switch`).
 3. **Монохроматизация логотипа Eza**:
    - Upstream-логотип Antigravity содержит жестко зашитый многоцветный SVG (`mask0_6153_71`).
    - Патчер заменяет тело компонента `var Eza=...` на монохромный плоский SVG, использующий CSS-токены `text-[#9AA0A6]` (тёмная тема) и `text-[#5F6368]` (светлая тема).
@@ -168,8 +168,14 @@ web/
 | `setThemeByUser`| `(theme: string) => boolean` | Передает выбранную пользователем тему (`light`/`dark`) для обновления цвета системных баров Android. |
 | `onVisualThemeChanged` | `(theme: string) => void` | Сигнализирует о смене активного CSS-оформления. |
 | `getTheme` | `() => string` | Возвращает текущую системную тему устройства. |
-| `isDesktopMode` | `() => boolean` | Проверяет, включен ли режим широкого десктопного Viewport. |
-| `setDesktopMode`| `(enabled: boolean) => void` | Динамически переключает User-Agent и Viewport WebView между мобильным и десктопным режимами. |
+| `isDesktopMode` | `() => boolean` | Проверяет, включен ли режим десктопного User-Agent / Viewport. |
+| `setDesktopMode`| `(enabled: boolean) => void` | Динамически переключает User-Agent и Viewport WebView между мобильным и десктопным режимами и перезагружает UI. |
+| `isUltraDesktopMode` | `() => boolean` | Проверяет, включен ли широкий ПК-режим `Ultra Desktop Mode` (1080px CSS viewport). |
+| `setUltraDesktopMode` | `(enabled: boolean) => void` | Включает или отключает широкий ПК-режим (1080px viewport), перезагружая HTML через `AppLoader`. |
+| `isUltraDesktopFixedZoom` | `() => boolean` | Проверяет, заблокирован ли масштаб в `Ultra Desktop Mode` (ON по умолчанию — без авто-зума при вводе). |
+| `setUltraDesktopFixedZoom` | `(fixed: boolean) => void` | Переключает между фиксированным масштабом (`user-scalable=no`, без авто-зума) и свободным auto/pinch-зумом. |
+| `isFullscreenMode` | `() => boolean` | Проверяет, включен ли игровой полноэкранный режим `Immersive Sticky Fullscreen` (ON по умолчанию). |
+| `setFullscreenMode` | `(enabled: boolean) => void` | Скрывает или показывает статус-бар и панель навигации/жестов с 2-свайповой защитой от случайного выхода. |
 | `isKeepScreenOn` | `() => boolean` | Проверяет, активен ли флаг удержания экрана включенным (`FLAG_KEEP_SCREEN_ON`). |
 | `setKeepScreenOn`| `(enabled: boolean) => void` | Включает или отключает удержание экрана включенным (`FLAG_KEEP_SCREEN_ON`) и сохраняет выбор в настройках. |
 | `openDirectoryPicker` | `() => void` | Запускает системный диалог выбора папки (SAF Document Tree) для открытия проекта. |

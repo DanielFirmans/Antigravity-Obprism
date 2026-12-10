@@ -62,19 +62,20 @@ function bootObsidianPrism() {
     var cfgAfterCore = readConfig();
     applyConfigLive(cfgAfterCore, { skipDynamic: true });
 
-    loadScriptOnce('prismDock').then(function (dockRes) {
-      if (dockRes && dockRes.ok) {
-        try {
-          if (window.__agPrismDock && typeof window.__agPrismDock.sync === 'function') {
-            window.__agPrismDock.sync(readConfig());
-          }
-        } catch (e) {}
-        patchDockShadowCss();
-      }
-    });
-
     scheduleIdleTask(function () {
-      syncDynamicChannels(readConfig());
+      loadScriptOnce('prismDock').then(function (dockRes) {
+        if (dockRes && dockRes.ok) {
+          try {
+            if (window.__agPrismDock && typeof window.__agPrismDock.sync === 'function') {
+              window.__agPrismDock.sync(readConfig());
+            }
+          } catch (e) {}
+          patchDockShadowCss();
+        }
+        scheduleIdleTask(function () {
+          syncDynamicChannels(readConfig());
+        });
+      });
     });
   });
 }

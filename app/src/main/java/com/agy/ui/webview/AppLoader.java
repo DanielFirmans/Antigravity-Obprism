@@ -43,9 +43,18 @@ public final class AppLoader {
         } else {
             hostTheme = "system";
         }
+        boolean desktop = DesktopModePrefs.isDesktopMode(context);
+        boolean ultraDesktop = DesktopModePrefs.isUltraDesktopMode(context);
+        boolean fixedZoom = DesktopModePrefs.isUltraDesktopFixedZoom(context);
+        float fixedScale = WebSettingsFactory.computeUltraDesktopScale(context, webView);
+        WebSettingsFactory.applyViewportMode(webView, desktop, ultraDesktop, fixedZoom);
         String origin = "https://127.0.0.1:" + port + "/";
-        String historyUrl = origin + "?hostTheme=" + hostTheme;
-        webView.loadDataWithBaseURL(origin, AppHtmlInjector.inject(html, bridge, theme),
+        String vpParam = ultraDesktop
+                ? (fixedZoom ? "&vp=ultra-fixed" : "&vp=ultra-zoom")
+                : (desktop ? "&vp=desktop" : "&vp=mobile");
+        String historyUrl = origin + "?hostTheme=" + hostTheme + vpParam;
+        webView.loadDataWithBaseURL(origin,
+                AppHtmlInjector.inject(html, bridge, theme, ultraDesktop, fixedZoom, fixedScale),
                 "text/html", "UTF-8", historyUrl);
     }
 }
