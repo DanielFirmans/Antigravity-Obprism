@@ -120,7 +120,7 @@ web/
 | **`patches/touch_model_menu.js`** | IIFE | ~6.7 KB | Адаптация hover-меню выбора моделей Base UI под сенсорный ввод. |
 | **`patches/theme_sync.js`** | IIFE | ~4.7 KB | MutationObserver за классами `<html>`/`<body>` и передача смены темы в нативный Android. |
 | **`patches/startup_ready.js`** | IIFE | ~4.7 KB | Детектор первого полезного рендера DOM и перехватчик JS-ошибок для `AndroidBridge`. |
-| **`patches/obsidian_prism_android.js`** | IIFE | ~55 KB | Мобильный адаптер Obsidian Prism v1.0.9 для Android WebView (Core 2.38.0, профиль `performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, статичный CSS glow без WebGL, отложенная idle-загрузка Dock, `homeLayout: classic`, стилизация Dock / bottom-sheet, локальные RPC-шимы). |
+| **`patches/obsidian_prism_android.js`** | IIFE | ~55 KB | Мобильный адаптер Obsidian Prism v1.0.9 для Android WebView (Core 2.38.0, профиль `performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, статичный CSS glow без WebGL, отложенная idle-загрузка Dock, `homeLayout: classic`, стилизация Dock / bottom-sheet, touch-защита подменю Orchestrator / View Usage от преждевременного закрытия по `pointerleave`, локальные RPC-шимы). |
 | **`patches/account_mcp_manager.js`** | IIFE | ~65 KB | Быстрое переключение нескольких Google-аккаунтов (`AccountVault`) с нативным стилем контролов (`tU`/`VI`/`.agy-button`, `--card`/`--secondary`/`--primary`), прозрачной кнопкой в хедере, компактным меню действий `⋮` (`Switch`, `Label`, двухшаговое `Remove`) и строкой `Multi-Account Sign-In` (`Manage`) в Settings → Account, а также менеджер Custom MCP (Local `stdio`, Remote `serverUrl` + `headers`, Raw `mcp_config.json`) с меню `⋮` (`Enable`/`Disable`, `Edit`, `Delete`) и автообновлением через `RefreshMcpServers`. |
 | **`main.js`** | Raw + Patch | ~13.8 MB | Рабочий бандл React UI (Core 2.38.0), пропатченный скриптом `patch_main.py`. |
 
@@ -214,7 +214,7 @@ web/
 
 ### 6.2. Мобильные оптимизации (Mobile & Touch Optimizations)
 - **`web_optimizations.js`**:
-  - `touch-action: manipulation` на кнопках, ссылках и инпутах отключает браузерную 300-миллисекундную задержку двойного тапа.
+  - `touch-action: manipulation` на кнопках, ссылках, инпутах и пунктах меню (`[role="menuitem*"]`, `[role="option"]`) отключает браузерную 300-миллисекундную задержку двойного тапа.
   - `visualViewport.addEventListener('resize')` динамически пересчитывает переменную `--agy-vvh` в пикселях, предотвращая дергание поля чата при выезде клавиатуры IME.
   - Выборочный `transform: translateZ(0)` форсирует GPU-слои только для ключевых контейнеров скролла (`chat-container`, `.scrollable`), предотвращая исчерпание видеопамяти и зависания RenderThread на чипах ARM Mali.
 - **`touch_model_menu.js`**:

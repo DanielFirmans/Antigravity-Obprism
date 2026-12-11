@@ -618,3 +618,208 @@ test('Orchestrator L2 submenu guard: keeps native hover unblocked, stays open in
   agObs.stop();
   assert.equal((doc._docListeners.get('pointermove|1') || []).length, 0, 'Teardown leaves 0 doc listeners');
 });
+
+test('Orchestrator L2 Android touch tap: touch pointerleave/pointerout after pointerup never closes submenu or clicks through to model behind it', async () => {
+  const { doc, win, body, makeNode } = createDomEnv();
+  const neonHigh = { label: 'Gemini 4 Neon (High)', modelId: 'gemini-4-neon-high', value: 1532 };
+  const neonMed = { label: 'Gemini 4 Neon (Medium)', modelId: 'gemini-4-neon-medium', value: 1533 };
+  const carbonMed = { label: 'Gemini 4 Carbon (Medium)', modelId: 'gemini-4-carbon-med', value: 1543 };
+  const carbonHigh = { label: 'Gemini 4 Carbon (High)', modelId: 'gemini-4-carbon-high', value: 1542 };
+  const sonnetHigh = { label: 'Claude Sonnet 5.5 (High)', modelId: 'claude-sonnet-55-high', value: 1611 };
+  const orchOpt = { label: 'Orchestrator', modelId: 'orchestrator', value: 9000 };
+  const pickedOrch = [];
+  let sonnetClicks = 0;
+
+  const selectorCtx = {
+    effortIndex: new Map([
+      ['gemini-4-neon', new Map([['medium', neonMed], ['high', neonHigh]])],
+      ['gemini-4-carbon', new Map([['medium', carbonMed], ['high', carbonHigh]])],
+      ['claude-sonnet-5-5', new Map([['high', sonnetHigh]])],
+    ]),
+    orchestratorPlanners: [neonMed, neonHigh, carbonMed, carbonHigh],
+    orchestratorPick: { model: neonHigh.value, select(v) { pickedOrch.push(v); } },
+    modelOptions: [orchOpt, neonMed, neonHigh, carbonMed, carbonHigh, sonnetHigh],
+    selectedModel: orchOpt,
+    setIsOpen() {},
+  };
+
+  const triggerBtn = makeNode('button', { attrs: { 'data-testid': 'model-selector-trigger' }, text: 'Orchestrator' });
+  body.appendChild(triggerBtn);
+
+  const shell = makeNode('div', { attrs: { role: 'menu' }, className: 'agy-overlay' });
+  const panel = makeNode('div', {
+    attrs: { 'data-testid': 'model-selector-panel', role: 'menu' },
+    className: 'agy-overlay',
+    rect: { left: 20, top: 600, right: 340, bottom: 920, width: 320, height: 320 },
+  });
+  const orchRow = makeNode('div', {
+    attrs: { id: 'base-ui-orch-touch', role: 'menuitem', 'data-testid': 'model-selector-orchestrator', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+    className: 'agy-overlay-item',
+    text: 'Orchestrator Gemini 4 Neon High',
+    rect: { left: 24, top: 690, right: 336, bottom: 726, width: 312, height: 36 },
+  });
+  const claudeSonnetRow = makeNode('div', {
+    attrs: { role: 'menuitem', 'data-testid': 'model-selector-effort-group-row' },
+    className: 'agy-overlay-item',
+    rect: { left: 24, top: 762, right: 336, bottom: 798, width: 312, height: 36 },
+  });
+  claudeSonnetRow.appendChild(makeNode('span', { attrs: { 'data-testid': 'model-selector-effort-group', 'data-model-base': 'Claude Sonnet 5.5' }, text: 'Claude Sonnet 5.5' }));
+  claudeSonnetRow.addEventListener('click', () => { sonnetClicks += 1; });
+
+  panel.appendChild(orchRow);
+  panel.appendChild(claudeSonnetRow);
+  shell.appendChild(panel);
+  body.appendChild(shell);
+
+  panel.__reactFiber$test = {
+    memoizedProps: { value: selectorCtx },
+    return: { memoizedProps: { value: { setModelConfigByLabelForConversation() {} } }, return: null },
+  };
+
+  const l2Pop = makeNode('div', {
+    attrs: { id: 'orch-l2-touch', role: 'menu', 'aria-labelledby': 'base-ui-orch-touch', 'data-nested': '', 'data-ag-cs-orch-l2': '1' },
+    className: 'agy-overlay',
+    rect: { left: 110, top: 730, right: 336, bottom: 860, width: 226, height: 130 },
+  });
+  const l2NeonRow = makeNode('div', {
+    attrs: { role: 'menuitem', 'data-testid': 'orchestrator-picker-row', 'data-ces-orch-row': '1', 'data-model-base': 'Gemini 4 Neon', 'aria-haspopup': 'menu' },
+    className: 'agy-overlay-item',
+    text: 'Gemini 4 Neon High',
+    rect: { left: 114, top: 734, right: 332, bottom: 766, width: 218, height: 32 },
+  });
+  const l2CarbonRow = makeNode('div', {
+    attrs: { role: 'menuitem', 'data-testid': 'orchestrator-picker-row', 'data-ces-orch-row': '1', 'data-model-base': 'Gemini 4 Carbon', 'aria-haspopup': 'menu' },
+    className: 'agy-overlay-item',
+    text: 'Gemini 4 Carbon Medium',
+    rect: { left: 114, top: 766, right: 332, bottom: 798, width: 218, height: 32 },
+  });
+  l2Pop.appendChild(l2NeonRow);
+  l2Pop.appendChild(l2CarbonRow);
+
+  let l2Open = false;
+  const openL2Now = () => {
+    l2Open = true;
+    orchRow.setAttribute('aria-expanded', 'true');
+    orchRow.setAttribute('aria-controls', 'orch-l2-touch');
+    orchRow.setAttribute('data-popup-open', '');
+    if (!l2Pop.parentNode) {
+      l2Pop.isConnected = true;
+      panel.appendChild(l2Pop);
+    }
+  };
+  const l2Store = {
+    state: { open: false, floatingParentNodeId: ':root-menu:' },
+    setOpen(open) {
+      l2Store.state.open = !!open;
+      if (open === false) {
+        l2Open = false;
+        orchRow.setAttribute('aria-expanded', 'false');
+        orchRow.removeAttribute('aria-controls');
+        orchRow.removeAttribute('data-popup-open');
+        if (l2Pop.parentNode) l2Pop.remove();
+      }
+    },
+  };
+  const sharedL2Fiber = {
+    memoizedProps: { value: { store: l2Store } },
+    return: { memoizedProps: { modelOptions: selectorCtx.modelOptions, setIsOpen: selectorCtx.setIsOpen }, return: null },
+  };
+  l2Pop.__reactFiber$l2 = sharedL2Fiber;
+  orchRow.__reactFiber$orch = sharedL2Fiber;
+
+  const agObs = upstreamLib.installAntigravityObserver({ document: doc, window: win, MutationObserver: win.MutationObserver });
+
+  // Open Orchestrator L2 submenu and arm guard via rescan
+  openL2Now();
+  agObs.rescan();
+  assert.equal(l2Open, true);
+
+  // Android Chromium WebView touch tap on l2CarbonRow (overlapping claudeSonnetRow):
+  // W3C fires pointerover -> pointerenter -> pointerdown -> pointerup -> pointerout -> pointerleave (relatedTarget: null) BEFORE click
+  const tapX = 200, tapY = 780;
+  for (const type of ['pointerover', 'pointerenter', 'pointerdown', 'pointerup']) {
+    l2CarbonRow.dispatchEvent(new FakePointerEvent(type, {
+      bubbles: type !== 'pointerenter',
+      clientX: tapX,
+      clientY: tapY,
+      pointerId: 1,
+      pointerType: 'touch',
+    }));
+  }
+  assert.equal(l2Open, true, 'Touch pointerdown/up on L2 item must keep Orchestrator L2 open');
+
+  // Touch end fires pointerout + pointerleave with relatedTarget=null and pointerType='touch'
+  l2CarbonRow.dispatchEvent(new FakePointerEvent('pointerout', {
+    bubbles: true,
+    clientX: tapX,
+    clientY: tapY,
+    pointerId: 1,
+    pointerType: 'touch',
+    relatedTarget: null,
+  }));
+  l2CarbonRow.dispatchEvent(new FakePointerEvent('pointerleave', {
+    bubbles: false,
+    clientX: tapX,
+    clientY: tapY,
+    pointerId: 1,
+    pointerType: 'touch',
+    relatedTarget: null,
+  }));
+  doc.dispatchEvent(new FakePointerEvent('pointerleave', {
+    bubbles: false,
+    clientX: tapX,
+    clientY: tapY,
+    pointerId: 1,
+    pointerType: 'touch',
+    relatedTarget: null,
+  }));
+  // Compatibility mouse events from touch tap (no pointerType, firesTouchEvents: true or within compat window)
+  l2CarbonRow.dispatchEvent(new FakeMouseEvent('mousemove', {
+    bubbles: true,
+    clientX: tapX,
+    clientY: tapY,
+    sourceCapabilities: { firesTouchEvents: true },
+  }));
+  doc.dispatchEvent(new FakeMouseEvent('mouseout', {
+    bubbles: true,
+    relatedTarget: null,
+    sourceCapabilities: { firesTouchEvents: true },
+  }));
+
+  assert.equal(l2Open, true, 'Touch pointerleave/pointerout/compat-mouse before click MUST NOT close Orchestrator L2');
+
+  // Now compatibility click arrives -> must select Gemini 4 Carbon inside Orchestrator and never hit Claude Sonnet behind it
+  for (const type of ['mousedown', 'mouseup', 'click']) {
+    l2CarbonRow.dispatchEvent(new FakeMouseEvent(type, {
+      bubbles: true,
+      clientX: tapX,
+      clientY: tapY,
+      sourceCapabilities: { firesTouchEvents: true },
+    }));
+  }
+  assert.deepEqual(pickedOrch, [carbonHigh.value], 'Click after touch pointerleave must select Gemini 4 Carbon (inheriting active High effort) for Orchestrator');
+  assert.equal(sonnetClicks, 0, 'Underlying Claude Sonnet row must never receive click-through');
+
+  // Tapping outside Orchestrator row & L2 popup (e.g. on claudeSonnetRow) must still dismiss L2 on touch
+  assert.equal(l2Open, true);
+  claudeSonnetRow.dispatchEvent(new FakePointerEvent('pointerdown', {
+    bubbles: true,
+    clientX: 40,
+    clientY: 780,
+    pointerId: 1,
+    pointerType: 'touch',
+  }));
+  assert.equal(l2Open, false, 'Touch tap outside L2 popup must still dismiss Orchestrator L2');
+
+  // Desktop mouse pointermove clears touch state and restores mouseleave/mouseout dismissal
+  openL2Now();
+  agObs.rescan();
+  assert.equal(l2Open, true);
+  doc.dispatchEvent(new FakePointerEvent('pointermove', { clientX: 200, clientY: 780, pointerId: 1, pointerType: 'mouse', target: l2CarbonRow }));
+  assert.equal(l2Open, true);
+  doc.dispatchEvent(new FakeMouseEvent('mouseout', { relatedTarget: null, sourceCapabilities: { firesTouchEvents: false } }));
+  assert.equal(l2Open, false, 'Desktop mouseout must still dismiss L2 after mouse movement');
+
+  agObs.stop();
+  assert.equal((doc._docListeners.get('pointermove|1') || []).length, 0, 'Teardown leaves 0 doc listeners');
+});

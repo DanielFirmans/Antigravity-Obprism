@@ -343,6 +343,27 @@
     const POP_META_RE = /(?:limit|Reset|5h|Weekly|配额|重置)/i;
     const L2_SELF_SEL = '[data-ag-cs-orch-l2="1"],[data-testid="orchestrator-picker-row"],[data-ces-orch-row="1"]';
     const inGraceWindow = () => openGraceUntil > Date.now();
+    let lastTouchAt = 0;
+    const TOUCH_COMPAT_MS = 800;
+    const notePointer = (ev) => {
+      if (!ev) return;
+      if (ev.pointerType === 'touch') lastTouchAt = Date.now();
+      else if (ev.pointerType === 'mouse' || ev.pointerType === 'pen') lastTouchAt = 0;
+    };
+    const isTouchEvent = (ev) => {
+      if (!ev) return false;
+      if (ev.pointerType === 'touch') {
+        lastTouchAt = Date.now();
+        return true;
+      }
+      if (ev.pointerType === 'mouse' || ev.pointerType === 'pen') {
+        lastTouchAt = 0;
+        return false;
+      }
+      if (ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents === true) return true;
+      if (ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents === false) return false;
+      return lastTouchAt > 0 && Date.now() - lastTouchAt < TOUCH_COMPAT_MS;
+    };
 
     const findUsageOnly = (target) => {
       if (!isFn(target?.closest)) return null;
@@ -514,7 +535,7 @@
     };
 
     function onDocMove(ev) {
-      if (isSynthetic) return;
+      if (isSynthetic || isTouchEvent(ev)) return;
       const activeTrig = resolveActiveTrigger();
       if (!activeTrig || activeTrig.isConnected === false || panel.isConnected === false) return reset();
       const pop = findUsagePopup(activeTrig);
@@ -527,6 +548,7 @@
 
     function onDocDown(ev) {
       if (isSynthetic) return;
+      notePointer(ev);
       const activeTrig = resolveActiveTrigger();
       if (!activeTrig || activeTrig.isConnected === false || panel.isConnected === false) return reset();
       const pop = findUsagePopup(activeTrig);
@@ -535,7 +557,7 @@
     }
 
     function onDocLeave(ev) {
-      if (isSynthetic) return;
+      if (isSynthetic || isTouchEvent(ev)) return;
       const activeTrig = resolveActiveTrigger();
       if (activeTrig && (activeTrig.isConnected === false || panel.isConnected === false)) return reset();
       const rel = ev?.relatedTarget;
@@ -589,7 +611,7 @@
     };
 
     const onEnter = (ev) => {
-      if (isSynthetic) return;
+      if (isSynthetic || isTouchEvent(ev)) return;
       if (isEffortGroup(ev.target)) { dismissIfOutside(ev); stopEv(ev); return; }
       const trig = findUsageTrigger(ev.target);
       if (!trig) { dismissIfOutside(ev); return; }
@@ -614,7 +636,7 @@
     };
 
     const onOver = (ev) => {
-      if (isSynthetic) return;
+      if (isSynthetic || isTouchEvent(ev)) return;
       if (isEffortGroup(ev.target)) { dismissIfOutside(ev); stopEv(ev); return; }
       const trig = findUsageTrigger(ev.target);
       if (!trig) { dismissIfOutside(ev); return; }
@@ -629,7 +651,7 @@
     };
 
     const onOut = (ev) => {
-      if (isSynthetic) return;
+      if (isSynthetic || isTouchEvent(ev)) return;
       const trig = findUsageTrigger(ev.target);
       if (!trig || (ev.relatedTarget && trig.contains?.(ev.relatedTarget))) return;
       if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; hoverEl = null; return; }
@@ -640,7 +662,7 @@
     };
 
     const onMove = (ev) => {
-      if (isSynthetic) return;
+      if (isSynthetic || isTouchEvent(ev)) return;
       if (isEffortGroup(ev.target)) { dismissIfOutside(ev); stopEv(ev); return; }
       const trig = findUsageTrigger(ev.target);
       if (trig) {
@@ -653,16 +675,18 @@
     };
 
     const onLeave = (ev) => {
-      if (!isSynthetic && (!ev.relatedTarget || !panel.contains(ev.relatedTarget))) dismissIfOutside(ev, ev.relatedTarget);
+      if (isSynthetic || isTouchEvent(ev)) return;
+      if (!ev.relatedTarget || !panel.contains(ev.relatedTarget)) dismissIfOutside(ev, ev.relatedTarget);
     };
 
     const onPointerDown = (ev) => {
+      notePointer(ev);
       const trig = findUsageTrigger(ev.target);
       if (trig && !hoverReady) {
         if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; hoverEl = null; }
         if (isUsageKind(trig)) {
           hoverEl = trig;
-          emitUsage(trig, ev.clientX, ev.clientY, ev.pointerId || 1, ev.pointerType || 'mouse');
+          emitUsage(trig, ev.clientX, ev.clientY, ev.pointerId || 1, ev.pointerType === 'touch' ? 'mouse' : (ev.pointerType || 'mouse'));
         }
       } else {
         const activeTrig = resolveActiveTrigger();

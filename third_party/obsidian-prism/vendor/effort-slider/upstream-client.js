@@ -1819,14 +1819,18 @@ if (need && (!_canCm(c) || !oo)) return null;
 if (!need && cur && cur.baseName && _slug(cur.baseName) === _slug(h.base) && (h.fam || (cur.modelOption && cur.modelOption.value === h.opt.value))) return null;
 return { ctx: c, oo: oo, po: h.opt, need: need };
 }
-function onUp(ev) { if (rAct(ev.target)) _stp(ev); }
-function onMd(ev) { if (rAct(ev.target)) { ev.preventDefault(); _stp(ev); } }
 var fOr = (t) => { var r = t?.closest?.(_S_OR + '[aria-haspopup="menu"],[' + _A_OR + '="1"][aria-haspopup="menu"]'); return r && m.contains(r) ? r : null; };
+function onUp(ev) { if (rAct(ev.target) || fOr(ev.target)) _stp(ev); }
+function onMd(ev) { if (rAct(ev.target) || fOr(ev.target)) { ev.preventDefault(); _stp(ev); } }
 function onHv(ev) { if (fOr(ev.target)) _stp(ev); }
 function onKd(ev) { if (ev.key === "ArrowRight" && fOr(ev.target)) { ev.preventDefault(); _stp(ev); } }
 function onCk(ev) {
 var a = rAct(ev.target);
-if (!a || (a.need && !_commitAgOpt(a.ctx, a.oo, false)) || !_commitAgOpt(a.ctx, a.po, true)) return;
+if (!a) {
+if (fOr(ev.target)) { ev.preventDefault(); _stp(ev); }
+return;
+}
+if ((a.need && !_commitAgOpt(a.ctx, a.oo, false)) || !_commitAgOpt(a.ctx, a.po, true)) return;
 ev.preventDefault(); _stp(ev);
 var curTr = _resolveCurTrigger();
 activeBaseOverride = null; _actOptOvr = a.oo; _lastHostLbl = (a.ctx.selectedModel && a.ctx.selectedModel.label) || ""; _orchPlanOvr = a.po; _ovrTrig = curTr;

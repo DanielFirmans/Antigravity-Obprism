@@ -1,6 +1,6 @@
 {
   "version": "1.0.9",
-  "generatedAt": "2026-12-10T12:35:20.628Z",
+  "generatedAt": "2026-12-11T02:19:44.724Z",
   "defaults": {
     "configVersion": 2,
     "language": "auto",
@@ -71,8 +71,8 @@
     },
     "effortSlider": {
       "file": "ch14-effort-slider.js",
-      "bytes": 140450,
-      "sha256": "05e4fde9b690668c53df07f41357a49bef52d5a4187724ce5c326af8185920a6"
+      "bytes": 141089,
+      "sha256": "3a85cf9926b0784f44cdcfc2828fba3542ef5f7d3e0acb8afdb5e11e0f8b5ab4"
     },
     "telemetry": {
       "file": "ch13-telemetry.js",
