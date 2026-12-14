@@ -161,7 +161,7 @@ public final class AgyWebViewClient extends WebViewClient {
             return null;
         }
         WebResourceResponse asset = assetServer.intercept(context, request.getUrl(), request.getMethod(),
-                bridge.getEnginePort());
+                request.getRequestHeaders(), bridge.getEnginePort());
         if (asset != null) {
             return asset;
         }

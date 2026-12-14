@@ -6,6 +6,7 @@ import android.webkit.JavascriptInterface;
 import com.agy.runtime.RuntimeManager;
 import com.agy.shell.ShizukuBridge;
 import com.agy.theme.ThemeManager;
+import com.agy.ui.CustomThemeMediaStore;
 import com.agy.ui.MainActivity;
 
 import java.lang.ref.WeakReference;
@@ -24,12 +25,13 @@ public final class AndroidBridge {
     private final ThemeBridge themeBridge;
     private final EngineBridge engine;
     private final EngineConfigJson config;
+    private final Context appContext;
     private final String blobBridgeToken = createBlobBridgeToken();
     private volatile WeakReference<MainActivity> activityRef;
 
     public AndroidBridge(Context context, RuntimeManager runtime,
                          ShizukuBridge shizuku, ThemeManager theme) {
-        Context appContext = context.getApplicationContext();
+        this.appContext = context.getApplicationContext();
         this.themeBridge = new ThemeBridge(theme);
         this.engine = new EngineBridge(runtime);
         this.config = new EngineConfigJson(appContext, runtime, engine, shizuku, themeBridge);
@@ -176,6 +178,42 @@ public final class AndroidBridge {
     @JavascriptInterface
     public void setFullscreenTopMarginPct(int pct) {
         ui.setFullscreenTopMarginPct(pct);
+    }
+
+    @JavascriptInterface
+    public boolean isLockHorizontal() {
+        return ui.isLockHorizontal();
+    }
+
+    @JavascriptInterface
+    public void setLockHorizontal(boolean enabled) {
+        ui.setLockHorizontal(enabled);
+    }
+
+    @JavascriptInterface
+    public String listCustomThemeMedia(String token) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return CustomThemeMediaStore.listMediaJson(appContext);
+    }
+
+    @JavascriptInterface
+    public String uploadCustomThemeMediaChunk(String token, String uploadId, int chunkIndex,
+                                              int totalChunks, String fileName, String base64Chunk) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return CustomThemeMediaStore.uploadChunkJson(
+                appContext, uploadId, chunkIndex, totalChunks, fileName, base64Chunk);
+    }
+
+    @JavascriptInterface
+    public String deleteCustomThemeMedia(String token, String urlOrName) {
+        if (!matchesNativeBridgeToken(token)) {
+            return "{\"ok\":false,\"error\":\"unauthorized\"}";
+        }
+        return CustomThemeMediaStore.deleteMediaJson(appContext, urlOrName);
     }
 
     @JavascriptInterface

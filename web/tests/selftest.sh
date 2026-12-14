@@ -14,12 +14,18 @@ after="$(sha256sum "$TMP/web/main.js" | cut -d' ' -f1)"
 [ -s "$TMP/web/generated/main.js" ] || { echo "generated/main.js missing" >&2; exit 1; }
 [ -s "$TMP/web/generated/patches/obsidian_prism_android.js" ] || { echo "generated/patches/obsidian_prism_android.js missing" >&2; exit 1; }
 [ -s "$TMP/web/generated/patches/account_mcp_manager.js" ] || { echo "generated/patches/account_mcp_manager.js missing" >&2; exit 1; }
+[ -s "$TMP/web/generated/patches/custom_theme_android.js" ] || { echo "generated/patches/custom_theme_android.js missing" >&2; exit 1; }
 [ -s "$TMP/web/generated/obsidian-prism/ch1-core.js" ] || { echo "generated/obsidian-prism/ch1-core.js missing" >&2; exit 1; }
 [ -s "$TMP/web/generated/obsidian-prism/ch20-prism-dock.js" ] || { echo "generated/obsidian-prism/ch20-prism-dock.js missing" >&2; exit 1; }
 [ -s "$TMP/web/generated/obsidian-prism/manifest.json" ] || { echo "generated/obsidian-prism/manifest.json missing" >&2; exit 1; }
+[ -s "$TMP/web/generated/custom-theme/core.js" ] || { echo "generated/custom-theme/core.js missing" >&2; exit 1; }
+[ -s "$TMP/web/generated/custom-theme/studio.js" ] || { echo "generated/custom-theme/studio.js missing" >&2; exit 1; }
+[ -s "$TMP/web/generated/custom-theme/boot.js" ] || { echo "generated/custom-theme/boot.js missing" >&2; exit 1; }
+[ -s "$TMP/web/generated/custom-theme/reveal.js" ] || { echo "generated/custom-theme/reveal.js missing" >&2; exit 1; }
 grep -Fq 'src="./generated/main.js"' "$TMP/web/index.html"
 grep -Fq 'src="./generated/patches/obsidian_prism_android.js"' "$TMP/web/index.html"
 grep -Fq 'src="./generated/patches/account_mcp_manager.js"' "$TMP/web/index.html"
+grep -Fq 'src="./generated/patches/custom_theme_android.js"' "$TMP/web/index.html"
 
 # Verify no double IIFE wrappers in generated bundles (excluding vendor main.js)
 for f in "$TMP"/web/generated/boot/*.js "$TMP"/web/generated/patches/*.js; do

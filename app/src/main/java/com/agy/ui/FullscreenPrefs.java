@@ -21,6 +21,7 @@ public final class FullscreenPrefs {
     private static final String KEY_FULLSCREEN_STYLE = "fullscreen_style";
     private static final String KEY_DOUBLE_BACK_EXIT = "double_back_exit";
     private static final String KEY_TOP_SAFE_MARGIN_PCT = "fullscreen_top_safe_margin_pct";
+    private static final String KEY_LOCK_HORIZONTAL = "lock_horizontal";
 
     private FullscreenPrefs() {
     }
@@ -137,6 +138,24 @@ public final class FullscreenPrefs {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .putInt(KEY_TOP_SAFE_MARGIN_PCT, sanitizeTopSafeMarginPct(pct))
+                .apply();
+    }
+
+    public static boolean isLockHorizontal(Context context) {
+        if (context == null) {
+            return false;
+        }
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_LOCK_HORIZONTAL, false);
+    }
+
+    public static void setLockHorizontal(Context context, boolean enabled) {
+        if (context == null) {
+            return;
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_LOCK_HORIZONTAL, enabled)
                 .apply();
     }
 }

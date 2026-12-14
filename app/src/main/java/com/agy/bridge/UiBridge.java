@@ -214,6 +214,24 @@ public final class UiBridge {
         });
     }
 
+    public boolean isLockHorizontal() {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        return host != null ? host.isLockHorizontal() : false;
+    }
+
+    public void setLockHorizontal(final boolean enabled) {
+        final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
+        if (host == null) {
+            return;
+        }
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.setLockHorizontal(enabled);
+            }
+        });
+    }
+
     public String listSavedAccounts() {
         final MainActivity host = this.activityRef != null ? this.activityRef.get() : null;
         return host != null ? host.listSavedAccountsJson() : "{\"ok\":false,\"error\":\"activity unavailable\"}";

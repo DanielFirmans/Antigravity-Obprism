@@ -87,6 +87,7 @@
       web_optimizations.js -> touch_model_menu.js -> theme_sync.js
       -> bridge.core.js -> prism_bundle.js (defer) -> main.js
       -> obsidian_prism_android.js (defer) -> account_mcp_manager.js (defer)
+      -> custom_theme_android.js (defer)
 
       bridge.cache.js was removed: main.js never referenced window.__agCache,
       and the fetch interceptor is an unnecessary failure surface. core's fetch
@@ -103,5 +104,6 @@
     <script defer src="./generated/main.js"></script>
     <script defer src="./generated/patches/obsidian_prism_android.js"></script>
     <script defer src="./generated/patches/account_mcp_manager.js"></script>
+    <script defer src="./generated/patches/custom_theme_android.js"></script>
   </body>
 </html>

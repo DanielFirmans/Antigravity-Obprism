@@ -929,7 +929,8 @@ test('obsidian_prism_android: boots, syncs config/themes/snapshots/modules, and 
 
   const adapterCode = fs.readFileSync(ADAPTER_PATH, 'utf8');
   vm.runInContext(adapterCode, sandbox, { filename: ADAPTER_PATH });
-  await flushMicrotasksAndTimers(80);
+  await flushMicrotasksAndTimers(120);
+  await flushMicrotasksAndTimers(120);
 
   // 1. Boot assertions
   assert.equal(sandbox.__agPrismAndroidBooted, true);
@@ -943,11 +944,11 @@ test('obsidian_prism_android: boots, syncs config/themes/snapshots/modules, and 
   assert.equal(typeof sandbox.__agPrismAndroid, 'object');
   assert.equal(doc.body.classList.contains('theme-standalone'), true);
 
-  // 2. config-get RPC assertions (mobile performance defaults)
+  // 2. config-get RPC assertions (mobile performance defaults + lightweight Context Vial ON)
   const getRes = await sandbox.__agPrismDockCall(JSON.stringify({ id: 1, action: 'config-get', payload: {} }));
   assert.equal(getRes.ok, true);
   assert.equal(getRes.config.palette, 'obsidian');
-  assert.equal(getRes.config.androidPerfVersion, 2);
+  assert.equal(getRes.config.androidPerfVersion, 3);
   assert.equal(getRes.config.performanceMode, 'performance');
   assert.equal(getRes.config.targetFps, '60');
   assert.equal(getRes.config.motionLevel, 'subtle');
@@ -957,7 +958,8 @@ test('obsidian_prism_android: boots, syncs config/themes/snapshots/modules, and 
   assert.equal(getRes.config.smoothCaret, false);
   assert.equal(getRes.config.scrollBottomMotion, 'instant');
   assert.equal(getRes.config.workbenchEnhancer, 'off');
-  assert.equal(getRes.config.telemetryModule, 'off');
+  assert.equal(getRes.config.telemetryModule, 'auto');
+  assert.equal(getRes.config.pollIntervalMs, 4000);
   assert.equal(getRes.config.hostPerf, 'on');
   assert.equal(doc.documentElement.getAttribute('data-ag-cs-home'), 'classic');
   assert.equal(doc.documentElement.getAttribute('data-ag-cs-perf-mode'), 'performance');
@@ -1025,21 +1027,13 @@ test('obsidian_prism_android: boots, syncs config/themes/snapshots/modules, and 
   assert.equal(snapRestore.config.palette, 'warm');
   assert.equal(sandbox.__agPrism.getState().cfg.palette, 'warm');
 
-  // 6. Idle channel gating + module enable/disable/undo + config-reset
+  // 6. Idle channel gating + module disable/undo/enable + config-reset
   await flushMicrotasksAndTimers(60);
-  assert.equal(loadedChannels.includes('telemetry'), false, 'telemetry channel must not load by default');
+  assert.equal(loadedChannels.includes('telemetry'), true, 'telemetry channel (Context Vial) should load by default');
   assert.equal(loadedChannels.includes('workbenchEnhancer'), false, 'workbenchEnhancer channel must not load by default');
   assert.equal(loadedChannels.includes('hostPerf'), true, 'hostPerf channel should load by default');
 
-  const modEnable = await sandbox.__agPrismDockCall(
-    JSON.stringify({ id: 80, action: 'module-enable', payload: { moduleId: 'telemetry' } })
-  );
-  assert.equal(modEnable.ok, true);
-  assert.equal(modEnable.config.telemetryModule, 'auto');
-  await flushMicrotasksAndTimers(40);
   const telCountBefore = loadedChannels.filter((c) => c === 'telemetry').length;
-  assert.ok(telCountBefore >= 1, 'telemetry channel should load after module-enable');
-
   const modDisable = await sandbox.__agPrismDockCall(
     JSON.stringify({ id: 8, action: 'module-disable', payload: { moduleId: 'telemetry' } })
   );
@@ -1056,6 +1050,20 @@ test('obsidian_prism_android: boots, syncs config/themes/snapshots/modules, and 
   const telCountAfter = loadedChannels.filter((c) => c === 'telemetry').length;
   assert.ok(telCountAfter > telCountBefore, 'telemetry channel must reload after module-undo');
 
+  const modDisableAgain = await sandbox.__agPrismDockCall(
+    JSON.stringify({ id: 80, action: 'module-disable', payload: { moduleId: 'telemetry' } })
+  );
+  assert.equal(modDisableAgain.ok, true);
+  assert.equal(modDisableAgain.config.telemetryModule, 'off');
+
+  const modEnable = await sandbox.__agPrismDockCall(
+    JSON.stringify({ id: 81, action: 'module-enable', payload: { moduleId: 'telemetry' } })
+  );
+  assert.equal(modEnable.ok, true);
+  assert.equal(modEnable.config.telemetryModule, 'auto');
+  await flushMicrotasksAndTimers(40);
+  assert.ok(loadedChannels.filter((c) => c === 'telemetry').length > telCountAfter);
+
   const resetRes = await sandbox.__agPrismDockCall(
     JSON.stringify({ id: 10, action: 'config-reset', payload: {} })
   );
@@ -1064,7 +1072,8 @@ test('obsidian_prism_android: boots, syncs config/themes/snapshots/modules, and 
   assert.equal(resetRes.config.performanceMode, 'performance');
   assert.equal(resetRes.config.motionLevel, 'subtle');
   assert.equal(resetRes.config.targetFps, '60');
-  assert.equal(resetRes.config.telemetryModule, 'off');
+  assert.equal(resetRes.config.telemetryModule, 'auto');
+  assert.equal(resetRes.config.pollIntervalMs, 4000);
   assert.equal(resetRes.config.workbenchEnhancer, 'off');
 
   // 7. No redundant floating FAB + Dock toggle & shadow CSS injection
@@ -1096,7 +1105,8 @@ test('obsidian_prism_android: ignores request-settings-panel without refreshConf
 
   const adapterCode = fs.readFileSync(ADAPTER_PATH, 'utf8');
   vm.runInContext(adapterCode, sandbox, { filename: ADAPTER_PATH });
-  await flushMicrotasksAndTimers(80);
+  await flushMicrotasksAndTimers(120);
+  await flushMicrotasksAndTimers(120);
 
   let refreshCount = 0;
   const origRefresh = sandbox.__agPrism.refreshConfig;
@@ -1176,10 +1186,11 @@ test('obsidian_prism_android: migrates legacy v1 desktop-heavy localStorage conf
 
   const adapterCode = fs.readFileSync(ADAPTER_PATH, 'utf8');
   vm.runInContext(adapterCode, sandbox, { filename: ADAPTER_PATH });
-  await flushMicrotasksAndTimers(80);
+  await flushMicrotasksAndTimers(120);
+  await flushMicrotasksAndTimers(120);
 
   const cfg = sandbox.__agPrismAndroid.getConfig();
-  assert.equal(cfg.androidPerfVersion, 2);
+  assert.equal(cfg.androidPerfVersion, 3);
   assert.equal(cfg.performanceMode, 'performance');
   assert.equal(cfg.motionLevel, 'subtle');
   assert.equal(cfg.targetFps, '60');
@@ -1188,11 +1199,12 @@ test('obsidian_prism_android: migrates legacy v1 desktop-heavy localStorage conf
   assert.equal(cfg.homeGlow, false);
   assert.equal(cfg.smoothCaret, false);
   assert.equal(cfg.workbenchEnhancer, 'off');
-  assert.equal(cfg.telemetryModule, 'off');
+  assert.equal(cfg.telemetryModule, 'auto');
+  assert.equal(cfg.pollIntervalMs, 4000);
   assert.equal(cfg.palette, 'warm', 'user palette choice must be preserved during migration');
   assert.equal(cfg.accentTone, 'cobalt', 'user accentTone choice must be preserved during migration');
 
-  assert.equal(loadedChannels.includes('telemetry'), false);
+  assert.equal(loadedChannels.includes('telemetry'), true);
   assert.equal(loadedChannels.includes('workbenchEnhancer'), false);
   assert.equal(doc.documentElement.getAttribute('data-ag-cs-perf-mode'), 'performance');
   assert.equal(doc.documentElement.getAttribute('data-ag-cs-motion'), 'subtle');
@@ -1200,7 +1212,7 @@ test('obsidian_prism_android: migrates legacy v1 desktop-heavy localStorage conf
   const mobileStyle = doc.getElementById('ag-prism-android-mobile-css');
   assert.ok(mobileStyle, '#ag-prism-android-mobile-css must exist');
   assert.match(mobileStyle.textContent, /\.ag-cs-conv-aura-host/);
-  assert.match(mobileStyle.textContent, /\[data-ag-cs-perf-mode="performance"\][^\n]*\.agy-home/);
+  assert.match(mobileStyle.textContent, /\[data-ag-cs-perf-mode="performance"\][^\n]*data-agy-custom-theme[^\n]*\.agy-home/);
 
   // Subsequent manual user customization must not be overwritten by migration.
   const userRes = await sandbox.__agPrismDockCall(
@@ -1209,5 +1221,52 @@ test('obsidian_prism_android: migrates legacy v1 desktop-heavy localStorage conf
   assert.equal(userRes.ok, true);
   const afterCfg = sandbox.__agPrismAndroid.getConfig();
   assert.equal(afterCfg.motionLevel, 'standard');
-  assert.equal(afterCfg.androidPerfVersion, 2);
+  assert.equal(afterCfg.androidPerfVersion, 3);
+});
+
+test('obsidian_prism_android: yields visual shell/home styling when Custom Theme is ON and restores cleanly when OFF', async (t) => {
+  const { sandbox, doc, localStorage, loadedChannels, cleanup } = createDomSandbox();
+  t.after(cleanup);
+
+  const adapterCode = fs.readFileSync(ADAPTER_PATH, 'utf8');
+  vm.runInContext(adapterCode, sandbox, { filename: ADAPTER_PATH });
+  await flushMicrotasksAndTimers(120);
+  await flushMicrotasksAndTimers(120);
+
+  // Baseline: Custom Theme is OFF -> Obsidian Prism owns visual theme + telemetry is active.
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-palette'), 'obsidian');
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-home'), 'classic');
+  assert.equal(sandbox.__agPrismAndroid.getConfig().palette, 'obsidian');
+  assert.equal(sandbox.__agPrismAndroid.getConfig().telemetryModule, 'auto');
+  assert.equal(loadedChannels.includes('telemetry'), true);
+
+  // Custom Theme turns ON -> sets data-agy-custom-theme="1" & dispatches toggle event.
+  doc.documentElement.setAttribute('data-agy-custom-theme', '1');
+  sandbox.dispatchEvent(new sandbox.CustomEvent('agy-custom-theme-toggle', { detail: { enabled: true } }));
+  await flushMicrotasksAndTimers(60);
+
+  // Visual palette & home layout yield to host while persisted config & Context Vial remain untouched.
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-palette'), 'host');
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-home'), 'off');
+  assert.equal(sandbox.__agPrismAndroid.getConfig().palette, 'obsidian');
+  assert.equal(JSON.parse(localStorage.getItem('ag-prism:config')).palette, 'obsidian');
+  assert.equal(localStorage.getItem('ag_obsidian_prism_config_v1'), null);
+  assert.equal(sandbox.__agPrismAndroid.getConfig().telemetryModule, 'auto');
+
+  // Theme switch event while Custom Theme is ON must keep yielding visuals to Custom Theme.
+  sandbox.dispatchEvent(new sandbox.CustomEvent('ag-prism-theme-switch', { detail: { mode: 'dark' } }));
+  await flushMicrotasksAndTimers(40);
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-palette'), 'host');
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-home'), 'off');
+  assert.equal(JSON.parse(localStorage.getItem('ag_obsidian_prism_config_v1')).palette, 'obsidian');
+  assert.equal(JSON.parse(localStorage.getItem('ag-prism:config')).palette, 'obsidian');
+
+  // Custom Theme turns back OFF -> Obsidian Prism visuals restore immediately.
+  doc.documentElement.removeAttribute('data-agy-custom-theme');
+  sandbox.dispatchEvent(new sandbox.CustomEvent('agy-custom-theme-toggle', { detail: { enabled: false } }));
+  await flushMicrotasksAndTimers(60);
+
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-palette'), 'obsidian');
+  assert.equal(doc.documentElement.getAttribute('data-ag-cs-home'), 'classic');
+  assert.equal(sandbox.__agPrismAndroid.getConfig().telemetryModule, 'auto');
 });

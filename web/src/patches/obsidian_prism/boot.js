@@ -9,6 +9,47 @@ function scheduleIdleTask(fn) {
   }
 }
 
+var _customThemeYieldHooked = false;
+var _lastCustomThemeAttr = null;
+
+function readCustomThemeAttr() {
+  try {
+    return typeof document !== 'undefined' && document.documentElement
+      ? document.documentElement.getAttribute('data-agy-custom-theme')
+      : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function handleCustomThemeStateChange() {
+  var curAttr = readCustomThemeAttr();
+  if (curAttr === _lastCustomThemeAttr) return;
+  _lastCustomThemeAttr = curAttr;
+  if (typeof applyConfigLive === 'function') {
+    applyConfigLive(readConfig(), { explicitTheme: false, skipThemeSync: true, skipDynamic: true });
+  }
+}
+
+function installCustomThemeYieldHook() {
+  if (_customThemeYieldHooked || typeof window === 'undefined') return;
+  _customThemeYieldHooked = true;
+  _lastCustomThemeAttr = readCustomThemeAttr();
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('agy-custom-theme-toggle', handleCustomThemeStateChange);
+  }
+  if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.documentElement) {
+    try {
+      var obs = new MutationObserver(handleCustomThemeStateChange);
+      obs.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-agy-custom-theme'],
+      });
+    } catch (e) {}
+  }
+}
+
 function bootObsidianPrism() {
   if (typeof window === 'undefined') return;
   try {
@@ -56,6 +97,8 @@ function bootObsidianPrism() {
     },
     toggleDock: toggleMobileDock,
   };
+
+  installCustomThemeYieldHook();
 
   loadScriptOnce('core').then(function (coreRes) {
     if (!coreRes || !coreRes.ok) return;

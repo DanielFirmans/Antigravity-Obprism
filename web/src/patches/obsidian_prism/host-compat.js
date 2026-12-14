@@ -158,7 +158,11 @@ function installThemeToggleShim() {
         var nextCfg = patchConfig({ themeOverride: ov });
         syncAndroidTheme(nextCfg, ov !== 'auto');
         if (typeof window.__agPrism !== 'undefined' && window.__agPrism && typeof window.__agPrism.refreshConfig === 'function') {
-          window.__agPrism.refreshConfig(nextCfg);
+          var effectiveCfg = typeof buildEffectivePrismConfig === 'function' ? buildEffectivePrismConfig(nextCfg) : nextCfg;
+          window.__agPrism.refreshConfig(effectiveCfg);
+          if (typeof syncAgPrismStorage === 'function') {
+            syncAgPrismStorage(nextCfg);
+          }
         }
       } else {
         syncAndroidTheme(readConfig(), false);

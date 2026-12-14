@@ -2,6 +2,7 @@ package com.agy.ui;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -136,6 +137,7 @@ public class MainActivity extends Activity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         activeActivity = this;
+        applyLockHorizontal(FullscreenPrefs.isLockHorizontal(this));
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         applyKeepScreenOn(KeepScreenOnPrefs.isKeepScreenOn(this));
@@ -395,6 +397,24 @@ public class MainActivity extends Activity
         applyFullscreenMode(FullscreenPrefs.getMode(this));
     }
 
+    public boolean isLockHorizontal() {
+        return FullscreenPrefs.isLockHorizontal(this);
+    }
+
+    public void setLockHorizontal(boolean enabled) {
+        FullscreenPrefs.setLockHorizontal(this, enabled);
+        applyLockHorizontal(enabled);
+    }
+
+    private void applyLockHorizontal(boolean enabled) {
+        int desired = enabled
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        if (getRequestedOrientation() != desired) {
+            setRequestedOrientation(desired);
+        }
+    }
+
     private void applyFullscreenMode(int mode) {
         FullscreenController.apply(this, rootLayout, mode);
     }
@@ -477,6 +497,7 @@ public class MainActivity extends Activity
         super.onResume();
         activityResumed = true;
         activeActivity = this;
+        applyLockHorizontal(FullscreenPrefs.isLockHorizontal(this));
         AccountVault.syncActiveAccount(this);
         applyKeepScreenOn(isKeepScreenOn());
         applyFullscreenMode(FullscreenPrefs.getMode(this));

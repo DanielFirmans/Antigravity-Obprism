@@ -1,0 +1,27 @@
+{
+  "buildVer": "bfcbfe02",
+  "themes": [
+    "Gemini-chan Live",
+    "Furina Live",
+    "WLOP Cosmic",
+    "Midnight Obsidian"
+  ],
+  "files": {
+    "core.js": {
+      "bytes": 108505,
+      "sha256": "6a47820c4862d3d99df70ce4bba4574ca9f8afe9e48da1d6f4e2476e0096ed9f"
+    },
+    "studio.js": {
+      "bytes": 63989,
+      "sha256": "7d05e0652442e02eb6c5817aac7548adce57e441b4fc48260c66269ce56ed359"
+    },
+    "boot.js": {
+      "bytes": 29174,
+      "sha256": "389187b22fbb81b1712e4ec9f11de8f29e48f692b0ccae3721c2d7f544310f12"
+    },
+    "reveal.js": {
+      "bytes": 20896,
+      "sha256": "d2aae655d55de3efd105eb5e0070b55671597dcceb43adf75d59c57ca9d7b517"
+    }
+  }
+}

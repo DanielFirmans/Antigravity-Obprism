@@ -72,3 +72,8 @@ src/patches/account_mcp_manager/styles.js
 src/patches/account_mcp_manager/accounts-modal.js
 src/patches/account_mcp_manager/mcp-modal.js
 src/patches/account_mcp_manager/mount.js
+
+bundle iife patches/custom_theme_android.js
+src/patches/custom_theme/media-bridge.js
+src/patches/custom_theme/mobile-css.js
+src/patches/custom_theme/boot.js

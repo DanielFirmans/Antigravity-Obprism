@@ -81,19 +81,23 @@ web/
 │       ├── web_optimizations.js
 │       ├── touch_model_menu.js
 │       ├── theme_sync.js
-│       ├── startup_ready.js
-│       ├── obsidian_prism_android.js
-│       └── account_mcp_manager.js
-│   └── obsidian-prism/           # Прекомпилированные каналы Obsidian Prism v1.0.9 (`ch1`..`ch26` + `manifest.json`)
+│   │   ├── startup_ready.js
+│   │   ├── obsidian_prism_android.js
+│   │   ├── account_mcp_manager.js
+│   │   └── custom_theme_android.js
+│   ├── obsidian-prism/           # Прекомпилированные каналы Obsidian Prism v1.0.9 (`ch1`..`ch26` + `manifest.json`)
+│   └── custom-theme/             # Скомпилированный движок Custom Theme Mod (`core.js` + ленивые `studio/boot/reveal.js`)
 ├── src/                          # Модульные исходники фрагментов бандлов
 │   ├── boot/                     # Фрагменты раннего старта
 │   ├── core/                     # Фрагменты ядра моста (namespace, csrf, fetch, ...)
 │   ├── obsidian_prism/dist/      # Собранные каналы Obsidian Prism (из tools/build_obsidian_prism.mjs)
-│   └── patches/                  # Фрагменты функциональных патчей (`obsidian_prism/`, `account_mcp_manager/`, ...)
+│   ├── custom_theme/dist/        # Собранный Custom Theme Mod (из tools/build_custom_theme.mjs)
+│   └── patches/                  # Фрагменты функциональных патчей (`obsidian_prism/`, `account_mcp_manager/`, `custom_theme/`, ...)
 └── tests/
     ├── selftest.sh               # Тест сборки и проверки целостности исходников
     ├── test_stream_recovery.js   # Тест восстановления SSE/ConnectRPC стримов
     ├── account_mcp_manager.test.mjs # Интеграционные тесты multi-account и Custom MCP менеджера
+    ├── custom_theme_android.test.mjs # Тесты Custom Theme Mod (дефолт OFF, ON/OFF, chunked upload)
     └── obsidian_prism_android.test.mjs # Интеграционные тесты адаптера Obsidian Prism
 ```
 
@@ -120,8 +124,9 @@ web/
 | **`patches/touch_model_menu.js`** | IIFE | ~6.7 KB | Адаптация hover-меню выбора моделей Base UI под сенсорный ввод. |
 | **`patches/theme_sync.js`** | IIFE | ~4.7 KB | MutationObserver за классами `<html>`/`<body>` и передача смены темы в нативный Android. |
 | **`patches/startup_ready.js`** | IIFE | ~4.7 KB | Детектор первого полезного рендера DOM и перехватчик JS-ошибок для `AndroidBridge`. |
-| **`patches/obsidian_prism_android.js`** | IIFE | ~55 KB | Мобильный адаптер Obsidian Prism v1.0.9 для Android WebView (Core 2.38.0, профиль `performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, статичный CSS glow без WebGL, отложенная idle-загрузка Dock, `homeLayout: classic`, стилизация Dock / bottom-sheet, touch-защита подменю Orchestrator / View Usage от преждевременного закрытия по `pointerleave`, локальные RPC-шимы). |
+| **`patches/obsidian_prism_android.js`** | IIFE | ~55 KB | Мобильный адаптер Obsidian Prism v1.0.9 для Android WebView (Core 2.38.0, профиль `performanceMode: performance`, `60 FPS`, `motionLevel: subtle`, статичный CSS glow без WebGL, Context Vial по умолчанию включен с оптимизированным троттлингом rAF/опроса, отложенная idle-загрузка Dock, `homeLayout: classic`, стилизация Dock / bottom-sheet, touch-защита подменю Orchestrator / View Usage, локальные RPC-шимы). |
 | **`patches/account_mcp_manager.js`** | IIFE | ~65 KB | Быстрое переключение нескольких Google-аккаунтов (`AccountVault`) с нативным стилем контролов (`tU`/`VI`/`.agy-button`, `--card`/`--secondary`/`--primary`), прозрачной кнопкой в хедере, компактным меню действий `⋮` (`Switch`, `Label`, двухшаговое `Remove`) и строкой `Multi-Account Sign-In` (`Manage`) в Settings → Account, а также менеджер Custom MCP (Local `stdio`, Remote `serverUrl` + `headers`, Raw `mcp_config.json`) с меню `⋮` (`Enable`/`Disable`, `Edit`, `Delete`) и автообновлением через `RefreshMcpServers`. |
+| **`patches/custom_theme_android.js`** | IIFE | ~6 KB | Порт `antigravity-custom-theme-mod` для Android WebView: по умолчанию выключен (`OFF`), загружает `./generated/custom-theme/core.js`, маршрутизирует бандл-ассеты и пользовательские медиафайлы через chunked `AndroidBridge` и адаптивный мобильный Studio. |
 | **`main.js`** | Raw + Patch | ~13.8 MB | Рабочий бандл React UI (Core 2.38.0), пропатченный скриптом `patch_main.py`. |
 
 ### Проверка валидности (Verification)
@@ -133,9 +138,9 @@ web/
 
 Скрипт [`patch_main.py`](patch_main.py) выполняет динамическую модификацию скомпилированного и обфусцированного бандла `main.js`:
 
-1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Ultra Desktop Mode"` / `"ag_ultra_desktop_mode"`, `"Ultra Desktop: Fixed Zoom"` / `"ag_ultra_desktop_fixed_zoom"`, `"Ultra Desktop: Landscape Width"` / `"ag_ultra_desktop_landscape_width"`, `"Fullscreen Mode"` / `"ag_fullscreen_style"`, `"Fullscreen: Top Safe Margin"` / `"ag_fullscreen_top_margin_pct"`, `"Double-Back to Exit"` / `"ag_double_back_exit"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
+1. **Идемпотентность**: Перед патчингом проверяется наличие маркеров `"Desktop Mode"` / `"ag_desktop_mode"`, `"Ultra Desktop Mode"` / `"ag_ultra_desktop_mode"`, `"Ultra Desktop: Fixed Zoom"` / `"ag_ultra_desktop_fixed_zoom"`, `"Ultra Desktop: Landscape Width"` / `"ag_ultra_desktop_landscape_width"`, `"Fullscreen Mode"` / `"ag_fullscreen_style"`, `"Fullscreen: Top Safe Margin"` / `"ag_fullscreen_top_margin_pct"`, `"Double-Back to Exit"` / `"ag_double_back_exit"`, `"Lock Horizontal"` / `"ag_lock_horizontal"` и `"Keep Screen On"` / `"ag_keep_screen_on"`. Если они присутствуют, повторное применение пропускается.
 2. **Удаление апселла в селекторе моделей**: Патчер удаляет блок под `View Usage` (`model-selector-plan-footer` и sticky-баннер `"View plans"`), сохраняя сам пункт `View Usage` полностью работоспособным как в тарифе Ultra.
-3. **Внедрение Appearance Toggles & Selectors (Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Ultra Desktop: Landscape Width, Fullscreen Mode, Fullscreen: Top Safe Margin, Double-Back to Exit, Keep Screen On)**:
+3. **Внедрение Appearance Toggles & Selectors (Desktop Mode, Ultra Desktop Mode, Ultra Desktop: Fixed Zoom, Ultra Desktop: Landscape Width, Fullscreen Mode, Fullscreen: Top Safe Margin, Double-Back to Exit, Lock Horizontal, Keep Screen On)**:
    - Находится сигнатура хуков компонента Appearance:
      ```python
      hook_pattern = re.compile(r'(var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2,\s*[A-Za-z0-9_$]+=[A-Za-z0-9_$]+=>\s*[A-Za-z0-9_$]+=>\{.*?\};)')
@@ -188,6 +193,8 @@ web/
 | `setFullscreenTopMarginPct` | `(pct: number) => void` | Сохраняет верхний безопасный отступ (в % высоты статус-бара) и сразу обновляет системные отступы окна. |
 | `isDoubleBackToExit` | `() => boolean` | Проверяет, включена ли защита от случайного выхода по двойному нажатию/свайпу Назад (`true` по умолчанию). |
 | `setDoubleBackToExit` | `(enabled: boolean) => void` | Включает или отключает требование двойного жеста/нажатия Назад для выхода из приложения. |
+| `isLockHorizontal` | `() => boolean` | Проверяет, зафиксирована ли горизонтальная ориентация с момента запуска (`false` по умолчанию). |
+| `setLockHorizontal` | `(enabled: boolean) => void` | Включает/отключает `SCREEN_ORIENTATION_SENSOR_LANDSCAPE` и применяет ориентацию сразу без перезапуска. |
 | `isKeepScreenOn` | `() => boolean` | Проверяет, активен ли флаг удержания экрана включенным (`FLAG_KEEP_SCREEN_ON`). |
 | `setKeepScreenOn`| `(enabled: boolean) => void` | Включает или отключает удержание экрана включенным (`FLAG_KEEP_SCREEN_ON`) и сохраняет выбор в настройках. |
 | `openDirectoryPicker` | `() => void` | Запускает системный диалог выбора папки (SAF Document Tree) для открытия проекта. |
@@ -199,6 +206,9 @@ web/
 | `updateSavedAccountMeta` | `(token, accountId, label, plan) => string` | Сохраняет пользовательскую метку (`label`) и/или тариф (`plan`) для аккаунта. |
 | `readMcpConfig` | `(token: string) => string` | Читает `~/.gemini/config/mcp_config.json` через `McpConfigStore`. |
 | `saveMcpConfig` | `(token, rawJson) => string` | Валидирует и атомарно записывает `~/.gemini/config/mcp_config.json`. |
+| `listCustomThemeMedia` | `(token: string) => string` | Сканирует `filesDir/custom_theme_media` и встроенный каталог `custom-theme/user_media`, возвращая дедуплицированный JSON-список фото, видео и аудио. |
+| `uploadCustomThemeMediaChunk` | `(token, uploadId, chunkIdx, total, fileName, b64) => string` | Принимает Base64-чанки (по 512 КБ) во временный файл и сохраняет дедуплицированный медиафайл в `filesDir/custom_theme_media`. |
+| `deleteCustomThemeMedia` | `(token, urlOrName) => string` | Удаляет пользовательский медиафайл (и дубликаты по MD5) только внутри `filesDir/custom_theme_media`. |
 
 ---
 

@@ -48,6 +48,24 @@ def stage_assets(staging_dir, no_bypass=False):
             return ignored
 
         shutil.copytree(web_src, web_dst, ignore=web_ignore)
+
+        custom_theme_root = os.path.join(PROJECT_ROOT, "third_party", "antigravity-custom-theme-mod")
+        ct_dst = os.path.join(web_dst, "custom-theme")
+        ct_assets_src = os.path.join(custom_theme_root, "themes", "assets")
+        ct_user_media_src = os.path.join(custom_theme_root, "themes", "user_media")
+        ct_gen_dir = os.path.join(web_dst, "generated", "custom-theme")
+        if os.path.isdir(ct_assets_src):
+            shutil.copytree(ct_assets_src, os.path.join(ct_dst, "assets"), dirs_exist_ok=True)
+        if os.path.isdir(ct_user_media_src):
+            shutil.copytree(ct_user_media_src, os.path.join(ct_dst, "user_media"), dirs_exist_ok=True)
+        ct_engine_dst = os.path.join(ct_dst, "engine")
+        os.makedirs(ct_engine_dst, exist_ok=True)
+        for mod_name in ("studio.js", "boot.js", "reveal.js"):
+            mod_src = os.path.join(ct_gen_dir, mod_name)
+            if os.path.isfile(mod_src):
+                shutil.copy2(mod_src, os.path.join(ct_engine_dst, mod_name))
+                os.remove(mod_src)
+
         print(f"[OK] Staged web assets.")
 
     env_src = os.path.join(PROJECT_ROOT, "env", "dist", "env")

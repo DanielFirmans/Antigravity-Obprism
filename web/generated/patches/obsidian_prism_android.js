@@ -4,7 +4,7 @@ var STORAGE_KEY = 'ag_obsidian_prism_config_v1';
 var SNAPSHOT_KEY = 'ag_obsidian_prism_snapshots_v1';
 var PRISM_RUNTIME_LS_KEY = 'ag-prism:config';
 var PRISM_VERSION = '1.0.9';
-var ANDROID_PERF_VERSION = 2;
+var ANDROID_PERF_VERSION = 3;
 var DOCK_OPTIONAL_TABS = ['wallpaper', 'mascot', 'ai'];
 var MAX_SNAPSHOTS = 16;
 
@@ -21,7 +21,8 @@ var LEGACY_PERF_MIGRATION_PATCH = {
   smoothCaret: false,
   scrollBottomMotion: 'instant',
   workbenchEnhancer: 'off',
-  telemetryModule: 'off',
+  telemetryModule: 'auto',
+  pollIntervalMs: 4000,
   androidPerfVersion: ANDROID_PERF_VERSION,
 };
 
@@ -73,7 +74,7 @@ var DEFAULT_CFG = {
   periodicModelPicker: 'off',
   effortSliderModule: 'auto',
   effortMemory: 'on',
-  telemetryModule: 'off',
+  telemetryModule: 'auto',
   telemetryQuotaMode: 'compact',
   telemetrySpeedCard: false,
   telemetryMetrics: '',
@@ -108,7 +109,7 @@ var DEFAULT_CFG = {
   autoArchiveOnExit: false,
   storageGuard: 'off',
   showDownloadableContent: false,
-  pollIntervalMs: 2500,
+  pollIntervalMs: 4000,
   hiddenDockTabs: 'wallpaper,ai',
   features: {
     wallpaper: false,
@@ -564,7 +565,11 @@ function installThemeToggleShim() {
         var nextCfg = patchConfig({ themeOverride: ov });
         syncAndroidTheme(nextCfg, ov !== 'auto');
         if (typeof window.__agPrism !== 'undefined' && window.__agPrism && typeof window.__agPrism.refreshConfig === 'function') {
-          window.__agPrism.refreshConfig(nextCfg);
+          var effectiveCfg = typeof buildEffectivePrismConfig === 'function' ? buildEffectivePrismConfig(nextCfg) : nextCfg;
+          window.__agPrism.refreshConfig(effectiveCfg);
+          if (typeof syncAgPrismStorage === 'function') {
+            syncAgPrismStorage(nextCfg);
+          }
         }
       } else {
         syncAndroidTheme(readConfig(), false);
@@ -812,6 +817,33 @@ function syncDynamicChannels(cfg) {
   }
 }
 
+function isCustomThemeActive() {
+  try {
+    return typeof document !== 'undefined' &&
+      document.documentElement &&
+      document.documentElement.getAttribute('data-agy-custom-theme') === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+function buildEffectivePrismConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object' || !isCustomThemeActive()) return cfg;
+  // Let Custom Theme Mod own shell, home, sidebar, composer, and bubble styling
+  // without mutating persisted Obsidian Prism preferences or disabling telemetry/effort.
+  var effective = Object.assign({}, cfg, {
+    palette: 'host',
+    homeLayout: 'off',
+    homeGlow: false,
+    homeRipple: false,
+    convRipple: 'off',
+    composerRestyle: false,
+    sidebarRestyle: false,
+    userBubbleStyle: 'classic'
+  });
+  return effective;
+}
+
 var _applyingConfigLive = false;
 
 function applyConfigLive(nextCfg, opts) {
@@ -819,15 +851,16 @@ function applyConfigLive(nextCfg, opts) {
   _applyingConfigLive = true;
   try {
     var cfg = nextCfg || readConfig();
-    syncAgPrismStorage(cfg);
+    var effectiveCfg = buildEffectivePrismConfig(cfg);
     try {
       if (window.__agPrism && typeof window.__agPrism.refreshConfig === 'function') {
-        window.__agPrism.refreshConfig(cfg);
+        window.__agPrism.refreshConfig(effectiveCfg);
       }
       if (window.__agClaudeStyle && window.__agClaudeStyle !== window.__agPrism && typeof window.__agClaudeStyle.refreshConfig === 'function') {
-        window.__agClaudeStyle.refreshConfig(cfg);
+        window.__agClaudeStyle.refreshConfig(effectiveCfg);
       }
     } catch (e) {}
+    syncAgPrismStorage(cfg);
     try {
       if (window.__agPrismDock && typeof window.__agPrismDock.sync === 'function') {
         window.__agPrismDock.sync(cfg);
@@ -1426,10 +1459,10 @@ var MOBILE_CSS = [
   '  backdrop-filter: none !important;',
   '  -webkit-backdrop-filter: none !important;',
   '}',
-  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]) .agy-home {',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]):not([data-agy-custom-theme="1"]) .agy-home {',
   '  background-image: radial-gradient(88% 42% at 50% 96%, rgba(56, 189, 248, 0.13) 0%, rgba(129, 140, 248, 0.07) 46%, transparent 78%) !important;',
   '}',
-  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"][data-ag-cs-theme="light"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]) .agy-home {',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"][data-ag-cs-theme="light"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]):not([data-agy-custom-theme="1"]) .agy-home {',
   '  background-image: radial-gradient(88% 42% at 50% 96%, rgba(37, 99, 235, 0.08) 0%, rgba(124, 58, 237, 0.04) 46%, transparent 78%) !important;',
   '}',
 ].join('\n');
@@ -1559,6 +1592,47 @@ function scheduleIdleTask(fn) {
   }
 }
 
+var _customThemeYieldHooked = false;
+var _lastCustomThemeAttr = null;
+
+function readCustomThemeAttr() {
+  try {
+    return typeof document !== 'undefined' && document.documentElement
+      ? document.documentElement.getAttribute('data-agy-custom-theme')
+      : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function handleCustomThemeStateChange() {
+  var curAttr = readCustomThemeAttr();
+  if (curAttr === _lastCustomThemeAttr) return;
+  _lastCustomThemeAttr = curAttr;
+  if (typeof applyConfigLive === 'function') {
+    applyConfigLive(readConfig(), { explicitTheme: false, skipThemeSync: true, skipDynamic: true });
+  }
+}
+
+function installCustomThemeYieldHook() {
+  if (_customThemeYieldHooked || typeof window === 'undefined') return;
+  _customThemeYieldHooked = true;
+  _lastCustomThemeAttr = readCustomThemeAttr();
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('agy-custom-theme-toggle', handleCustomThemeStateChange);
+  }
+  if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.documentElement) {
+    try {
+      var obs = new MutationObserver(handleCustomThemeStateChange);
+      obs.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-agy-custom-theme'],
+      });
+    } catch (e) {}
+  }
+}
+
 function bootObsidianPrism() {
   if (typeof window === 'undefined') return;
   try {
@@ -1606,6 +1680,8 @@ function bootObsidianPrism() {
     },
     toggleDock: toggleMobileDock,
   };
+
+  installCustomThemeYieldHook();
 
   loadScriptOnce('core').then(function (coreRes) {
     if (!coreRes || !coreRes.ok) return;

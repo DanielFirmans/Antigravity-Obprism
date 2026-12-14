@@ -28,10 +28,10 @@ var MOBILE_CSS = [
   '  backdrop-filter: none !important;',
   '  -webkit-backdrop-filter: none !important;',
   '}',
-  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]) .agy-home {',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]):not([data-agy-custom-theme="1"]) .agy-home {',
   '  background-image: radial-gradient(88% 42% at 50% 96%, rgba(56, 189, 248, 0.13) 0%, rgba(129, 140, 248, 0.07) 46%, transparent 78%) !important;',
   '}',
-  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"][data-ag-cs-theme="light"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]) .agy-home {',
+  'html[data-ag-cs-style][data-ag-cs-perf-mode="performance"][data-ag-cs-theme="light"]:not([data-ag-cs-home="off"]):not([data-ag-cs-palette="host"]):not([data-agy-custom-theme="1"]) .agy-home {',
   '  background-image: radial-gradient(88% 42% at 50% 96%, rgba(37, 99, 235, 0.08) 0%, rgba(124, 58, 237, 0.04) 46%, transparent 78%) !important;',
   '}',
 ].join('\n');

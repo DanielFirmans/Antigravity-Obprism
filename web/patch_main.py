@@ -137,6 +137,7 @@ def patch_main(file_path):
         and ("Fullscreen Mode" in content or "ag_fullscreen_style" in content)
         and ("Fullscreen: Top Safe Margin" in content or "ag_fullscreen_top_margin_pct" in content)
         and ("Double-Back to Exit" in content or "ag_double_back_exit" in content)
+        and ("Lock Horizontal" in content or "ag_lock_horizontal" in content)
         and ("Keep Screen On" in content or "ag_keep_screen_on" in content)
     ):
         if folder_patched or files_btn_patched or upgrade_footer_patched:
@@ -224,6 +225,12 @@ def patch_main(file_path):
         f"var onDoubleBackExitToggle=(0,{react_id}.useCallback)(v=>{{"
         "setIsDoubleBackExit(v);try{localStorage.setItem('ag_double_back_exit',String(v));"
         "if(window.Android&&typeof window.Android.setDoubleBackToExit==='function')window.Android.setDoubleBackToExit(v)}catch(_){}},[]);"
+        f"var [isLockHorizontal,setIsLockHorizontal]=(0,{react_id}.useState)(()=>{{"
+        "try{if(window.Android&&typeof window.Android.isLockHorizontal==='function')return window.Android.isLockHorizontal();"
+        "var s=localStorage.getItem('ag_lock_horizontal');return s===null?!1:s==='true'}catch(_){return !1}});"
+        f"var onLockHorizontalToggle=(0,{react_id}.useCallback)(v=>{{"
+        "setIsLockHorizontal(v);try{localStorage.setItem('ag_lock_horizontal',String(v));"
+        "if(window.Android&&typeof window.Android.setLockHorizontal==='function')window.Android.setLockHorizontal(v)}catch(_){}},[]);"
         f"var [isKeepScreenOn,setIsKeepScreenOn]=(0,{react_id}.useState)(()=>{{"
         "try{if(window.Android&&typeof window.Android.isKeepScreenOn==='function')return window.Android.isKeepScreenOn();"
         "var s=localStorage.getItem('ag_keep_screen_on');return s===null?!1:s==='true'}catch(_){return !1}});"
@@ -286,6 +293,8 @@ def patch_main(file_path):
         + 'value:resolveTopMargin(fullscreenTopMargin),options:topMarginOptions,displayResolver:resolveTopMargin,onSelect:onFullscreenTopMarginChange,nativeOnMobile:!0})'
         + f',{react_id}.createElement({item_comp},{{label:"Double-Back to Exit",description:"Require pressing or swiping Back twice within 2s to exit the app",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isDoubleBackExit,onCheckedChange:onDoubleBackExitToggle}})}})'
+        + f',{react_id}.createElement({item_comp},{{label:"Lock Horizontal",description:"Open and lock the app in landscape orientation (game-like startup)",'
+        + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isLockHorizontal,onCheckedChange:onLockHorizontalToggle}})}})'
         + f',{react_id}.createElement({item_comp},{{label:"Keep Screen On",description:"Keep the device screen awake while Antigravity is open",'
         + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isKeepScreenOn,onCheckedChange:onKeepScreenOnToggle}})}})'
     )
@@ -296,7 +305,7 @@ def patch_main(file_path):
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-    print("[web-patch] Successfully patched Desktop Mode, Ultra Desktop Mode, Fixed Zoom, Landscape Width, Fullscreen Style, Top Safe Margin, Double-Back, and Keep Screen On into main.js")
+    print("[web-patch] Successfully patched Desktop Mode, Ultra Desktop Mode, Fixed Zoom, Landscape Width, Fullscreen Style, Top Safe Margin, Double-Back, Lock Horizontal, and Keep Screen On into main.js")
     return True
 
 if __name__ == "__main__":

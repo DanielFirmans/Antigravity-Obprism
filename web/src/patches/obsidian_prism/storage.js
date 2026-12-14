@@ -3,7 +3,7 @@ var STORAGE_KEY = 'ag_obsidian_prism_config_v1';
 var SNAPSHOT_KEY = 'ag_obsidian_prism_snapshots_v1';
 var PRISM_RUNTIME_LS_KEY = 'ag-prism:config';
 var PRISM_VERSION = '1.0.9';
-var ANDROID_PERF_VERSION = 2;
+var ANDROID_PERF_VERSION = 3;
 var DOCK_OPTIONAL_TABS = ['wallpaper', 'mascot', 'ai'];
 var MAX_SNAPSHOTS = 16;
 
@@ -20,7 +20,8 @@ var LEGACY_PERF_MIGRATION_PATCH = {
   smoothCaret: false,
   scrollBottomMotion: 'instant',
   workbenchEnhancer: 'off',
-  telemetryModule: 'off',
+  telemetryModule: 'auto',
+  pollIntervalMs: 4000,
   androidPerfVersion: ANDROID_PERF_VERSION,
 };
 
@@ -72,7 +73,7 @@ var DEFAULT_CFG = {
   periodicModelPicker: 'off',
   effortSliderModule: 'auto',
   effortMemory: 'on',
-  telemetryModule: 'off',
+  telemetryModule: 'auto',
   telemetryQuotaMode: 'compact',
   telemetrySpeedCard: false,
   telemetryMetrics: '',
@@ -107,7 +108,7 @@ var DEFAULT_CFG = {
   autoArchiveOnExit: false,
   storageGuard: 'off',
   showDownloadableContent: false,
-  pollIntervalMs: 2500,
+  pollIntervalMs: 4000,
   hiddenDockTabs: 'wallpaper,ai',
   features: {
     wallpaper: false,

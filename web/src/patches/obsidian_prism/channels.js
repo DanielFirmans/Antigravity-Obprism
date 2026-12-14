@@ -237,6 +237,33 @@ function syncDynamicChannels(cfg) {
   }
 }
 
+function isCustomThemeActive() {
+  try {
+    return typeof document !== 'undefined' &&
+      document.documentElement &&
+      document.documentElement.getAttribute('data-agy-custom-theme') === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+function buildEffectivePrismConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object' || !isCustomThemeActive()) return cfg;
+  // Let Custom Theme Mod own shell, home, sidebar, composer, and bubble styling
+  // without mutating persisted Obsidian Prism preferences or disabling telemetry/effort.
+  var effective = Object.assign({}, cfg, {
+    palette: 'host',
+    homeLayout: 'off',
+    homeGlow: false,
+    homeRipple: false,
+    convRipple: 'off',
+    composerRestyle: false,
+    sidebarRestyle: false,
+    userBubbleStyle: 'classic'
+  });
+  return effective;
+}
+
 var _applyingConfigLive = false;
 
 function applyConfigLive(nextCfg, opts) {
@@ -244,15 +271,16 @@ function applyConfigLive(nextCfg, opts) {
   _applyingConfigLive = true;
   try {
     var cfg = nextCfg || readConfig();
-    syncAgPrismStorage(cfg);
+    var effectiveCfg = buildEffectivePrismConfig(cfg);
     try {
       if (window.__agPrism && typeof window.__agPrism.refreshConfig === 'function') {
-        window.__agPrism.refreshConfig(cfg);
+        window.__agPrism.refreshConfig(effectiveCfg);
       }
       if (window.__agClaudeStyle && window.__agClaudeStyle !== window.__agPrism && typeof window.__agClaudeStyle.refreshConfig === 'function') {
-        window.__agClaudeStyle.refreshConfig(cfg);
+        window.__agClaudeStyle.refreshConfig(effectiveCfg);
       }
     } catch (e) {}
+    syncAgPrismStorage(cfg);
     try {
       if (window.__agPrismDock && typeof window.__agPrismDock.sync === 'function') {
         window.__agPrismDock.sync(cfg);

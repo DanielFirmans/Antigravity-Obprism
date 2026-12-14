@@ -1,6 +1,6 @@
 {
   "version": "1.0.9",
-  "generatedAt": "2026-12-11T02:19:44.724Z",
+  "generatedAt": "2026-12-14T04:27:20.798Z",
   "defaults": {
     "configVersion": 2,
     "language": "auto",
@@ -27,7 +27,7 @@
     "mascot": "off",
     "periodicModelPicker": "off",
     "effortSliderModule": "auto",
-    "telemetryModule": "off",
+    "telemetryModule": "auto",
     "telemetryQuotaMode": "compact",
     "workbenchEnhancer": "off",
     "prismDock": "on",
@@ -56,13 +56,13 @@
   "channels": {
     "core": {
       "file": "ch1-core.js",
-      "bytes": 428889,
-      "sha256": "5ae2cec5e6ee689ff5a59cd80ce38da7330959c0adf189c98cb69659ce4b78d5"
+      "bytes": 428890,
+      "sha256": "8a946b838e1e757c786f85e0a161bf84892f8d1505a2dc0b976b64a827fd519d"
     },
     "prismDock": {
       "file": "ch20-prism-dock.js",
-      "bytes": 287641,
-      "sha256": "37c1fa919695c69ef204fb7dfe4834da69f195e6c9316cb91bcf57a18ec92fe3"
+      "bytes": 287617,
+      "sha256": "c3fa2c4afd8c653832223de70ce26d487489f162bad85199770243e33bfe7ec9"
     },
     "workbenchEnhancer": {
       "file": "ch15-workbench-enhancer.js",
@@ -76,8 +76,8 @@
     },
     "telemetry": {
       "file": "ch13-telemetry.js",
-      "bytes": 147066,
-      "sha256": "e87f616fd359ec7cc2c322bb0e254693461bf548414d8cfb50f44f8a4b3aec48"
+      "bytes": 147191,
+      "sha256": "8b77928d91a49fa35c0a24b89c3848c2290b3039a6133197544339250d36f5fb"
     },
     "mascot": {
       "file": "ch10-mascot.js",

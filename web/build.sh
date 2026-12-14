@@ -170,6 +170,20 @@ mkdir -p "$GEN_DIR/obsidian-prism"
 cp -f "$PRISM_DIST_DIR/"* "$GEN_DIR/obsidian-prism/" \
     || die "failed copying obsidian_prism dist assets"
 
+# Refresh compiled Custom Theme Mod scripts when upstream bundle exists,
+# then copy web/src/custom_theme/dist/** -> web/generated/custom-theme/.
+CT_DIST_DIR="$SCRIPT_DIR/src/custom_theme/dist"
+CT_BUILDER="$SCRIPT_DIR/../tools/build_custom_theme.mjs"
+CT_UPSTREAM="$SCRIPT_DIR/../third_party/antigravity-custom-theme-mod/engine/core.js"
+if command -v node >/dev/null 2>&1 && [ -f "$CT_BUILDER" ] && [ -f "$CT_UPSTREAM" ]; then
+    node "$CT_BUILDER" || die "build_custom_theme.mjs failed"
+fi
+[ -d "$CT_DIST_DIR" ] || die "custom_theme dist missing: $CT_DIST_DIR"
+[ -f "$CT_DIST_DIR/core.js" ] || die "custom_theme core missing: $CT_DIST_DIR/core.js"
+mkdir -p "$GEN_DIR/custom-theme"
+cp -f "$CT_DIST_DIR/"* "$GEN_DIR/custom-theme/" \
+    || die "failed copying custom_theme dist assets"
+
 printf 'web: generated %d bundle(s) from %d fragment(s)\n' \
     "${#bundle_names[@]}" "$src_count"
 i=0
@@ -197,6 +211,14 @@ if command -v node >/dev/null 2>&1; then
             printf '  ok   obsidian-prism/%s\n' "$(basename "$prism_js")"
         else
             die "node --check failed: $prism_js"
+        fi
+    done
+    for ct_js in "$GEN_DIR/custom-theme/"*.js; do
+        [ -f "$ct_js" ] || continue
+        if node --check "$ct_js"; then
+            printf '  ok   custom-theme/%s\n' "$(basename "$ct_js")"
+        else
+            die "node --check failed: $ct_js"
         fi
     done
 else

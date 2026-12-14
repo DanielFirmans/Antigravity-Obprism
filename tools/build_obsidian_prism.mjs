@@ -45,7 +45,7 @@ const ANDROID_BASE_CONFIG = Object.freeze({
   mascot: 'off',
   periodicModelPicker: 'off',
   effortSliderModule: 'auto',
-  telemetryModule: 'off',
+  telemetryModule: 'auto',
   telemetryQuotaMode: 'compact',
   workbenchEnhancer: 'off',
   prismDock: 'on',
