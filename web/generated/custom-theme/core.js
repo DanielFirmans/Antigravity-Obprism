@@ -1,7 +1,7 @@
 (() => {
 const THEMES = {"Gemini-chan Live":{"concept":"Gemini-chan Snowy Violet MP4 • Starfield Boot & Tawa Voice","primary":"#c084fc","secondary":"#f472b6","glow":"rgba(192, 132, 252, 0.28)","secondaryGlow":"rgba(244, 114, 182, 0.18)","bg":"linear-gradient(145deg, rgba(16, 12, 28, 0.84) 0%, rgba(9, 7, 18, 0.92) 100%)","frameBg":"linear-gradient(135deg, rgba(192, 132, 252, 0.74) 0%, rgba(244, 114, 182, 0.52) 50%, rgba(139, 92, 246, 0.68) 100%)","textColor":"#f8fafc","borderColor":"rgba(192, 132, 252, 0.34)","innerBorder":"1px solid rgba(192, 132, 252, 0.18)","clearBackdrop":true,"overlayRgb":"10, 8, 20","bgPosition":"center 30%","sidebarBg":"rgba(10, 8, 20, 0.26)","sidebarBlur":"3px","sidebarHoverBg":"rgba(192, 132, 252, 0.16)","sidebarEnhanceText":true,"aiCardBg":"rgba(12, 10, 24, 0.68)","aiCardBorder":"rgba(192, 132, 252, 0.18)","headerBg":"rgba(10, 8, 20, 0.26)","headerBlur":"3px","headerBorder":"rgba(192, 132, 252, 0.12)","unifiedGlass":true,"btnBg":"rgba(28, 20, 46, 0.58)","inputGlassBg":"rgba(12, 10, 24, 0.58)","inputCardBg":"linear-gradient(145deg, rgba(16, 12, 30, 0.86) 0%, rgba(9, 7, 18, 0.92) 100%)","modalBg":"rgba(11, 9, 22, 0.96)","modalHeaderBg":"rgba(18, 14, 34, 0.88)","cardBg":"rgba(15, 12, 28, 0.82)","cardSelectedBg":"rgba(38, 24, 62, 0.74)","wallpaper":"assets/wallpapergeminichan-poster.webp","wallpaperVideo":"assets/wallpapergeminichan.mp4","mediaType":"video","isOrnament":false,"sticker":"","stickerW":0,"stickerH":0,"stickerTop":0,"stickerRight":0},"Furina Live":{"concept":"Furina Animated MP4 • Starfield Boot & Arisu-Tawa Voice","primary":"#38bdf8","secondary":"#e2e8f0","glow":"rgba(56, 189, 248, 0.24)","secondaryGlow":"rgba(186, 230, 253, 0.16)","bg":"linear-gradient(145deg, rgba(10, 14, 24, 0.84) 0%, rgba(6, 9, 16, 0.92) 100%)","frameBg":"linear-gradient(135deg, rgba(56, 189, 248, 0.72) 0%, rgba(226, 232, 240, 0.45) 50%, rgba(14, 165, 233, 0.68) 100%)","textColor":"#f8fafc","borderColor":"rgba(148, 197, 255, 0.30)","innerBorder":"1px solid rgba(148, 197, 255, 0.16)","clearBackdrop":true,"overlayRgb":"5, 8, 15","bgPosition":"center 35%","sidebarBg":"rgba(7, 10, 18, 0.24)","sidebarBlur":"3px","sidebarHoverBg":"rgba(56, 189, 248, 0.14)","sidebarEnhanceText":true,"aiCardBg":"rgba(8, 11, 20, 0.68)","aiCardBorder":"rgba(148, 197, 255, 0.16)","headerBg":"rgba(7, 10, 18, 0.24)","headerBlur":"3px","headerBorder":"rgba(148, 197, 255, 0.10)","unifiedGlass":true,"btnBg":"rgba(15, 23, 42, 0.58)","inputGlassBg":"rgba(8, 12, 22, 0.58)","inputCardBg":"linear-gradient(145deg, rgba(10, 15, 28, 0.86) 0%, rgba(6, 9, 18, 0.92) 100%)","modalBg":"rgba(8, 11, 19, 0.96)","modalHeaderBg":"rgba(12, 17, 30, 0.88)","cardBg":"rgba(10, 14, 24, 0.82)","cardSelectedBg":"rgba(22, 34, 56, 0.74)","wallpaper":"assets/furina-poster.webp","wallpaperVideo":"assets/furina-bg.mp4","mediaType":"video","isOrnament":false,"sticker":"","stickerW":0,"stickerH":0,"stickerTop":0,"stickerRight":0},"WLOP Cosmic":{"concept":"Cosmic Violin & Starlight • High-Contrast Glass","primary":"#fbbf24","secondary":"#38bdf8","glow":"rgba(251, 191, 36, 0.28)","secondaryGlow":"rgba(56, 189, 248, 0.22)","bg":"linear-gradient(145deg, rgba(8, 16, 34, 0.84) 0%, rgba(5, 10, 22, 0.90) 100%)","frameBg":"linear-gradient(135deg, rgba(251, 191, 36, 0.78) 0%, rgba(56, 189, 248, 0.60) 50%, rgba(245, 158, 11, 0.70) 100%)","textColor":"#f8fafc","borderColor":"rgba(56, 189, 248, 0.36)","innerBorder":"1px solid rgba(56, 189, 248, 0.18)","clearBackdrop":true,"overlayRgb":"2, 5, 12","bgPosition":"center center","sidebarBg":"rgba(6, 11, 24, 0.20)","sidebarBlur":"3px","sidebarHoverBg":"rgba(56, 189, 248, 0.14)","sidebarEnhanceText":true,"aiCardBg":"rgba(6, 11, 24, 0.72)","aiCardBorder":"rgba(56, 189, 248, 0.18)","headerBg":"rgba(6, 11, 24, 0.20)","headerBlur":"3px","headerBorder":"rgba(56, 189, 248, 0.10)","unifiedGlass":true,"btnBg":"rgba(15, 30, 58, 0.56)","inputGlassBg":"rgba(7, 13, 28, 0.56)","inputCardBg":"linear-gradient(145deg, rgba(8, 16, 34, 0.86) 0%, rgba(5, 10, 22, 0.92) 100%)","modalBg":"rgba(8, 14, 28, 0.96)","modalHeaderBg":"rgba(12, 22, 42, 0.88)","cardBg":"rgba(9, 17, 34, 0.82)","cardSelectedBg":"rgba(20, 38, 70, 0.74)","wallpaper":"assets/wlop_cosmic_2k.webp","isOrnament":true,"cornerSvg":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%20fill%3D%22none%22%3E%0A%20%20%3Cpath%20d%3D%22M%203%2026%20L%203%209%20Q%203%203%209%203%20L%2026%203%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.8%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M%207%2019%20L%207%2011%20Q%207%207%2011%207%20L%2019%207%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%221.1%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.75%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M%208.5%204.5%20L%209.5%207.5%20L%2012.5%208.5%20L%209.5%209.5%20L%208.5%2012.5%20L%207.5%209.5%20L%204.5%208.5%20L%207.5%207.5%20Z%22%20fill%3D%22%23fef08a%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2229%22%20cy%3D%223%22%20r%3D%221.5%22%20fill%3D%22%237dd3fc%22%20opacity%3D%220.85%22%2F%3E%0A%3C%2Fsvg%3E%0A","sticker":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%2038%22%20fill%3D%22none%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22wcArc%22%20x1%3D%220%25%22%20y1%3D%2250%25%22%20x2%3D%22100%25%22%20y2%3D%2250%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2338bdf8%22%20stop-opacity%3D%220.1%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2235%25%22%20stop-color%3D%22%2338bdf8%22%20stop-opacity%3D%220.85%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2270%25%22%20stop-color%3D%22%23fbbf24%22%20stop-opacity%3D%220.95%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23fef08a%22%20stop-opacity%3D%220.25%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22wcGold%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fef08a%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%23fbbf24%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23d97706%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Cpath%20d%3D%22M%206%2027%20Q%2064%207%20122%2023%22%20stroke%3D%22url%28%23wcArc%29%22%20stroke-width%3D%221.35%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M%2018%2031%20Q%2066%2013%20114%2026%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%220.8%22%20stroke-dasharray%3D%223%203%22%20opacity%3D%220.55%22%2F%3E%0A%20%20%3Cg%20transform%3D%22translate%2888%2C%2019%29%20rotate%28-14%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%20-16%202%20C%20-10%20-7%2C%20-2%20-7%2C%202%20-2%20C%205%202%2C%2010%202%2C%2013%20-1%20C%2016%20-4%2C%2015%20-8%2C%2011%20-8%20C%208%20-8%2C%207%20-5%2C%209%20-3%22%20stroke%3D%22url%28%23wcGold%29%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%20-14%205%20C%20-7%209%2C%201%207%2C%205%202%22%20stroke%3D%22%237dd3fc%22%20stroke-width%3D%221.1%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.85%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2210.5%22%20cy%3D%22-5%22%20r%3D%221.4%22%20fill%3D%22%23fef08a%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22-11%22%20cy%3D%220%22%20r%3D%221.8%22%20fill%3D%22%2338bdf8%22%20opacity%3D%220.9%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Cg%20transform%3D%22translate%2836%2C%2017%29%22%20fill%3D%22url%28%23wcGold%29%22%3E%0A%20%20%20%20%3Cellipse%20cx%3D%220%22%20cy%3D%225%22%20rx%3D%222.6%22%20ry%3D%221.9%22%20transform%3D%22rotate%28-20%200%205%29%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%202.2%204.5%20L%202.2%20-4.5%20Q%205.8%20-3.5%206.8%20-1%22%20stroke%3D%22%23fef08a%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Cg%20transform%3D%22translate%2858%2C%2011%29%22%20fill%3D%22%23bae6fd%22%3E%0A%20%20%20%20%3Cellipse%20cx%3D%220%22%20cy%3D%224.2%22%20rx%3D%222.1%22%20ry%3D%221.5%22%20transform%3D%22rotate%28-20%200%204.2%29%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%201.8%203.8%20L%201.8%20-3.5%20L%206.8%20-2.2%20L%206.8%203.5%22%20stroke%3D%22%23bae6fd%22%20stroke-width%3D%221.15%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%0A%20%20%20%20%3Cellipse%20cx%3D%225%22%20cy%3D%224%22%20rx%3D%222.1%22%20ry%3D%221.5%22%20transform%3D%22rotate%28-20%205%204%29%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Cpath%20d%3D%22M%2018%2022%20L%2019.3%2018.7%20L%2022.5%2017.5%20L%2019.3%2016.3%20L%2018%2013%20L%2016.7%2016.3%20L%2013.5%2017.5%20L%2016.7%2018.7%20Z%22%20fill%3D%22%23fef08a%22%20opacity%3D%220.9%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M%20112%2014%20L%20113%2011.5%20L%20115.5%2010.5%20L%20113%209.5%20L%20112%207%20L%20111%209.5%20L%20108.5%2010.5%20L%20111%2011.5%20Z%22%20fill%3D%22%237dd3fc%22%20opacity%3D%220.9%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2248%22%20cy%3D%2218%22%20r%3D%221.1%22%20fill%3D%22%23ffffff%22%20opacity%3D%220.8%22%2F%3E%0A%3C%2Fsvg%3E%0A","stickerW":96,"stickerH":30,"stickerTop":-15,"stickerRight":14},"Midnight Obsidian":{"concept":"Pure CSS Gradient • Zero-Image Ultra-Light","primary":"#a78bfa","secondary":"#38bdf8","glow":"rgba(167, 139, 250, 0.24)","secondaryGlow":"rgba(56, 189, 248, 0.18)","bg":"linear-gradient(145deg, rgba(17, 24, 39, 0.88) 0%, rgba(10, 14, 26, 0.94) 100%)","frameBg":"linear-gradient(135deg, rgba(167, 139, 250, 0.65) 0%, rgba(56, 189, 248, 0.45) 100%)","textColor":"#f8fafc","borderColor":"rgba(167, 139, 250, 0.34)","innerBorder":"1px solid rgba(167, 139, 250, 0.18)","clearBackdrop":true,"overlayRgb":"8, 10, 18","pureBg":"radial-gradient(circle at 75% 25%, rgba(167, 139, 250, 0.22) 0%, transparent 55%), radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.16) 0%, transparent 50%), linear-gradient(160deg, #0b0f19 0%, #070910 100%)","sidebarBg":"rgba(10, 14, 24, 0.45)","sidebarHoverBg":"rgba(167, 139, 250, 0.14)","sidebarEnhanceText":false,"aiCardBg":"rgba(13, 18, 30, 0.72)","aiCardBorder":"rgba(167, 139, 250, 0.16)","headerBg":"rgba(10, 14, 24, 0.45)","headerBorder":"rgba(167, 139, 250, 0.12)","unifiedGlass":false,"btnBg":"rgba(24, 32, 54, 0.64)","inputGlassBg":"rgba(12, 16, 28, 0.56)","inputCardBg":"linear-gradient(145deg, rgba(15, 21, 36, 0.88) 0%, rgba(10, 14, 24, 0.94) 100%)","modalBg":"rgba(11, 15, 25, 0.96)","modalHeaderBg":"rgba(17, 23, 38, 0.90)","cardBg":"rgba(15, 20, 34, 0.82)","cardSelectedBg":"rgba(38, 32, 68, 0.72)","wallpaper":"","isOrnament":false,"sticker":"","stickerW":0,"stickerH":0,"stickerTop":0,"stickerRight":0}};
 const BOOT_ASSETS = {"starfieldBg":"assets/starfield-boot-bg.jpg","agyColorIcon":"assets/agy-icon-color.png","voice1":"assets/voice/tawa_voice1.mp3","voice2":"assets/voice/tawa_voice2.mp3","voice3":"assets/voice/tawa_voice3.mp3","voice4":"assets/voice/tawa_voice4.mp3","greetingFontVi":"assets/fonts/mali-500-vi.woff2","greetingFontLatinExt":"assets/fonts/mali-500-latin-ext.woff2","greetingFontLatin":"assets/fonts/mali-500-latin.woff2"};
-const BUILD_VER = "bfcbfe02";
+const BUILD_VER = "99ac2663";
 const THEME_KEYS = Object.keys(THEMES);
 const DEFAULT_THEME_KEY = THEME_KEYS[0] || 'Default';
 if (window.__AGY_MOD_VER__ !== BUILD_VER) {
@@ -48,6 +48,8 @@ const STORAGE_INPUT = 'agy_input_v3';
 const STORAGE_DIMMING = 'agy_dimming_v3';
 const STORAGE_WP_ENABLED = 'agy_wp_enabled_v3';
 const STORAGE_WP_MODE = 'agy_wp_mode_v3';
+const STORAGE_VIDEO_SOUND = 'agy_video_sound_v3';
+const STORAGE_VIDEO_VOL = 'agy_video_vol_v3';
 const STORAGE_CUSTOM_WP = 'agy_custom_wp_v3';
 const STORAGE_CUSTOM_VIDEO = 'agy_custom_video_v3';
 const STORAGE_SAVED_IMAGES = 'agy_saved_images_v3';
@@ -312,6 +314,13 @@ const storedMode = localStorage.getItem(STORAGE_WP_MODE);
 const wpMode = (storedMode === 'video' || storedMode === 'image')
 ? storedMode
 : ((init.wpMode === 'video' || init.wpMode === 'image') ? init.wpMode : (activeThObj.wallpaperVideo ? 'video' : 'image'));
+const videoSound = localStorage.getItem(STORAGE_VIDEO_SOUND) !== null
+? localStorage.getItem(STORAGE_VIDEO_SOUND) !== 'false'
+: (init.videoSound !== undefined ? Boolean(init.videoSound) : true);
+const rawVideoVol = localStorage.getItem(STORAGE_VIDEO_VOL) ?? init.videoVol;
+const videoVol = rawVideoVol !== undefined && rawVideoVol !== null && rawVideoVol !== '' && Number.isFinite(Number(rawVideoVol))
+? Math.max(0, Math.min(100, parseInt(rawVideoVol, 10)))
+: 70;
 const rawCustomWp = localStorage.getItem(STORAGE_CUSTOM_WP);
 const customWp = rawCustomWp !== null ? rawCustomWp : (init.customWp || '');
 const rawCustomVid = localStorage.getItem(STORAGE_CUSTOM_VIDEO);
@@ -349,6 +358,7 @@ const themeEnabled = localStorage.getItem(STORAGE_ENABLED) !== null
 : (init.themeEnabled !== undefined ? Boolean(init.themeEnabled) : false);
 const cached = {
 themeEnabled, themeName, bubbleName, inputStyle, dimming, wpEnabled, wpMode,
+videoSound, videoVol,
 customWp, customVideo, savedImages, savedVideos,
 taskVoices, taskVoiceEnabled, taskVoiceVol, customGreetings,
 userAvatar, agentAvatar, glassBlur, avatarSize, avatarRadius,
@@ -644,7 +654,7 @@ layer.style.background = 'transparent';
 if (isVideoMode && videoEl && videoEl.getAttribute('data-src')) {
 layer.classList.remove('agy-bg-hidden');
 if (videoEl.paused && videoEl.src && !document.hidden) {
-videoEl.play().catch(() => {});
+safePlayVideo(videoEl, st);
 }
 } else {
 layer.classList.add('agy-bg-hidden');
@@ -702,8 +712,154 @@ window.__AGY_REVEAL_DONE_ONCE__ = true;
 triggerSketchBloomReveal(false);
 }
 }
+function clearAudioUnlockHandler() {
+const fn = window.__AGY_VIDEO_AUDIO_UNLOCK__;
+if (typeof fn === 'function') {
+try {
+document.removeEventListener('pointerdown', fn, true);
+document.removeEventListener('keydown', fn, true);
+} catch (e) {}
+window.__AGY_VIDEO_AUDIO_UNLOCK__ = null;
+}
+}
+function registerAudioUnlockHandler(videoEl) {
+clearAudioUnlockHandler();
+const onUnlock = () => {
+clearAudioUnlockHandler();
+const st = getState();
+if (!st.themeEnabled || !st.wpEnabled || st.wpMode !== 'video') return;
+const vid = document.getElementById('agy-live-bg-video') || videoEl;
+if (!vid || !vid.getAttribute('data-src')) return;
+applyVideoAudioState(vid, st);
+if (vid.paused && !document.hidden) {
+try {
+const p = vid.play();
+if (p && typeof p.catch === 'function') p.catch(() => {});
+} catch (e) {}
+}
+};
+window.__AGY_VIDEO_AUDIO_UNLOCK__ = onUnlock;
+try {
+document.addEventListener('pointerdown', onUnlock, { capture: true, once: true });
+document.addEventListener('keydown', onUnlock, { capture: true, once: true });
+} catch (e) {}
+}
+function clearVideoRecoveryTimers(videoEl) {
+clearAudioUnlockHandler();
+if (videoEl && videoEl._agyStallTimer) {
+clearTimeout(videoEl._agyStallTimer);
+videoEl._agyStallTimer = 0;
+}
+}
+function applyVideoAudioState(videoEl, st) {
+if (!videoEl) return;
+const rawVol = st && st.videoVol !== undefined ? Number(st.videoVol) : 70;
+const vol = Math.max(0, Math.min(1, (Number.isFinite(rawVol) ? rawVol : 70) / 100));
+const wantAudio = (!st || st.videoSound !== false) && vol > 0;
+videoEl.loop = true;
+videoEl.playsInline = true;
+try { videoEl.volume = vol; } catch (e) {}
+videoEl.defaultMuted = !wantAudio;
+videoEl.muted = !wantAudio;
+if (wantAudio) {
+videoEl.removeAttribute('muted');
+clearAudioUnlockHandler();
+} else {
+videoEl.setAttribute('muted', '');
+}
+}
+function safePlayVideo(videoEl, st) {
+if (!videoEl) return;
+applyVideoAudioState(videoEl, st || getState());
+try {
+const playRes = videoEl.play();
+if (playRes && typeof playRes.catch === 'function') {
+playRes.catch(() => {
+if (!videoEl.muted) {
+videoEl.defaultMuted = true;
+videoEl.muted = true;
+videoEl.setAttribute('muted', '');
+registerAudioUnlockHandler(videoEl);
+try {
+const retryRes = videoEl.play();
+if (retryRes && typeof retryRes.catch === 'function') retryRes.catch(() => {});
+} catch (e) {}
+}
+});
+}
+} catch (e) {}
+}
+function bindVideoLoopGuards(videoEl) {
+if (!videoEl || videoEl.dataset.agyLoopBound === '1') return;
+videoEl.dataset.agyLoopBound = '1';
+const restartLoopFromStart = () => {
+const now = Date.now();
+if (videoEl._agyLastLoopAt && (now - videoEl._agyLastLoopAt) < 500) return false;
+videoEl._agyLastLoopAt = now;
+try {
+videoEl.currentTime = 0;
+} catch (e) {}
+if (!document.hidden) {
+delete videoEl.dataset.agyPausedByHidden;
+safePlayVideo(videoEl, getState());
+}
+return true;
+};
+videoEl.addEventListener('timeupdate', () => {
+if (document.hidden || videoEl.paused) return;
+const dur = videoEl.duration;
+if (!Number.isFinite(dur) || dur <= 0.8) return;
+const leadSec = dur > 1.5 ? 0.35 : 0.2;
+if ((dur - videoEl.currentTime) <= leadSec) {
+restartLoopFromStart();
+}
+});
+videoEl.addEventListener('ended', () => {
+if (document.hidden) return;
+restartLoopFromStart();
+});
+videoEl.addEventListener('pause', () => {
+if (document.hidden || videoEl.dataset.agyPausedByHidden === '1') return;
+const st = getState();
+if (!st.themeEnabled || !st.wpEnabled || st.wpMode !== 'video' || !videoEl.getAttribute('data-src')) return;
+const dur = videoEl.duration;
+if (videoEl.ended || (Number.isFinite(dur) && dur > 0.8 && (dur - videoEl.currentTime) <= 0.6)) {
+restartLoopFromStart();
+}
+});
+const scheduleStallRecover = () => {
+if (videoEl._agyStallTimer) {
+clearTimeout(videoEl._agyStallTimer);
+videoEl._agyStallTimer = 0;
+}
+const snapT = Number.isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
+videoEl._agyStallTimer = setTimeout(() => {
+videoEl._agyStallTimer = 0;
+if (!videoEl.isConnected || document.hidden) return;
+const st = getState();
+if (!st.themeEnabled || !st.wpEnabled || st.wpMode !== 'video' || !videoEl.getAttribute('data-src')) return;
+if (videoEl.currentTime === snapT) {
+const dur = videoEl.duration;
+try {
+if (Number.isFinite(dur) && dur > 0.8 && (dur - snapT) <= 0.6) {
+videoEl.currentTime = 0;
+} else {
+videoEl.currentTime = snapT > 0.1 ? snapT - 0.05 : 0;
+}
+} catch (e) {}
+delete videoEl.dataset.agyPausedByHidden;
+safePlayVideo(videoEl, st);
+}
+}, 1200);
+};
+videoEl.addEventListener('stalled', scheduleStallRecover);
+videoEl.addEventListener('waiting', scheduleStallRecover);
+}
 function releaseVideoDecoder(videoEl) {
 if (!videoEl) return;
+clearVideoRecoveryTimers(videoEl);
+videoEl.defaultMuted = true;
+videoEl.muted = true;
 videoEl.pause();
 videoEl.style.opacity = '0';
 videoEl.style.display = 'none';
@@ -734,7 +890,7 @@ layer.id = 'agy-live-bg-layer';
 layer.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden;background:transparent;';
 layer.innerHTML = `
 <div id="agy-live-media-wrap" style="position:absolute;inset:0;overflow:hidden;">
-<video id="agy-live-bg-video" autoplay muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;opacity:0;transition:opacity 0.3s ease;"></video>
+<video id="agy-live-bg-video" autoplay loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;opacity:0;transition:opacity 0.3s ease;"></video>
 <img id="agy-live-bg-img" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;" />
 <div id="agy-live-scrim" style="position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity 0.25s ease;"></div>
 </div>
@@ -762,6 +918,8 @@ if (isVideoMode && wpVideoUrl) {
 layer.classList.remove('agy-bg-hidden');
 if (imgEl) imgEl.style.display = 'none';
 if (videoEl) {
+bindVideoLoopGuards(videoEl);
+applyVideoAudioState(videoEl, st);
 videoEl.style.display = 'block';
 if (!/^(?:data|blob|file):/i.test(wpVideoUrl)) {
 videoEl.crossOrigin = 'anonymous';
@@ -817,7 +975,7 @@ videoEl.src = fallbackVid;
 videoEl.load();
 if (!document.hidden) {
 delete videoEl.dataset.agyPausedByHidden;
-videoEl.play().catch(() => {});
+safePlayVideo(videoEl, st);
 } else {
 videoEl.dataset.agyPausedByHidden = '1';
 }
@@ -830,14 +988,14 @@ videoEl.src = wpVideoUrl;
 videoEl.load();
 if (!document.hidden) {
 delete videoEl.dataset.agyPausedByHidden;
-videoEl.play().catch(() => {});
+safePlayVideo(videoEl, st);
 } else {
 videoEl.dataset.agyPausedByHidden = '1';
 }
 } else if (videoEl.paused) {
 if (!document.hidden) {
 delete videoEl.dataset.agyPausedByHidden;
-videoEl.play().catch(() => {});
+safePlayVideo(videoEl, st);
 } else {
 videoEl.dataset.agyPausedByHidden = '1';
 }
@@ -976,6 +1134,12 @@ localStorage.setItem(STORAGE_INPUT, st.inputStyle);
 localStorage.setItem(STORAGE_DIMMING, String(st.dimming));
 localStorage.setItem(STORAGE_WP_ENABLED, String(st.wpEnabled));
 localStorage.setItem(STORAGE_WP_MODE, st.wpMode);
+if (overrides.videoSound !== undefined) {
+localStorage.setItem(STORAGE_VIDEO_SOUND, String(st.videoSound));
+}
+if (overrides.videoVol !== undefined) {
+localStorage.setItem(STORAGE_VIDEO_VOL, String(st.videoVol));
+}
 if (overrides.customWp !== undefined) {
 localStorage.setItem(STORAGE_CUSTOM_WP, overrides.customWp);
 }
@@ -1868,6 +2032,7 @@ window.__AGY_SHELL_RO__ = null;
 if (window.__AGY_SCROLL_AC__) {
 try { window.__AGY_SCROLL_AC__.abort(); } catch (e) {}
 }
+clearAudioUnlockHandler();
 if (window.__AGY_MODAL_AC__) {
 try { window.__AGY_MODAL_AC__.abort(); } catch (e) {}
 window.__AGY_MODAL_AC__ = null;
@@ -2432,7 +2597,7 @@ tick(false);
 window.__AGY_INTERNAL__ = {
 THEMES, BOOT_ASSETS, THEME_KEYS, DEFAULT_THEME_KEY,
 STORAGE_THEME, STORAGE_BUBBLE, STORAGE_INPUT, STORAGE_DIMMING,
-STORAGE_ENABLED, STORAGE_WP_ENABLED, STORAGE_WP_MODE, STORAGE_CUSTOM_WP, STORAGE_CUSTOM_VIDEO,
+STORAGE_ENABLED, STORAGE_WP_ENABLED, STORAGE_WP_MODE, STORAGE_VIDEO_SOUND, STORAGE_VIDEO_VOL, STORAGE_CUSTOM_WP, STORAGE_CUSTOM_VIDEO,
 STORAGE_TASK_VOICE_ENABLED, STORAGE_TASK_VOICE_VOL, STORAGE_CUSTOM_GREETINGS,
 STORAGE_USER_AVATAR, STORAGE_AGENT_AVATAR, STORAGE_GLASS_BLUR,
 STORAGE_AVATAR_SIZE, STORAGE_AVATAR_RADIUS, STORAGE_BOOT_INTRO,
@@ -2444,7 +2609,7 @@ normalizeGreetingLines, getState, resolveMediaUrl, sanitizeCssUrl,
 findActiveShell, clearRevealRaf, clearBootTimers, stopBootAudio,
 teardownBootOverlay, scheduleRevealWhenReady, applyTheme,
 syncEmptyGreeting, syncUiPowerState, playOneShotTaskAudio, playRandomTaskVoice,
-mountBootSequence, triggerSketchBloomReveal
+safePlayVideo, mountBootSequence, triggerSketchBloomReveal
 };
 invalidateStateCache();
 clearTitleBarTimers();
@@ -2463,6 +2628,7 @@ window.__AGY_SHELL_RO__ = null;
 if (window.__AGY_SCROLL_AC__) {
 try { window.__AGY_SCROLL_AC__.abort(); } catch (e) {}
 }
+clearAudioUnlockHandler();
 if (window.__AGY_MODAL_AC__) {
 try { window.__AGY_MODAL_AC__.abort(); } catch (e) {}
 window.__AGY_MODAL_AC__ = null;
@@ -2493,6 +2659,15 @@ taskVoiceState.userCancelledAt = Date.now();
 }, { capture: true, signal: window.__AGY_SCROLL_AC__.signal });
 window.addEventListener('load', () => scheduleTitleBarSync(), { signal: window.__AGY_SCROLL_AC__.signal });
 window.addEventListener('focus', () => syncTitleBarOverlay(), { signal: window.__AGY_SCROLL_AC__.signal });
+const resumeBgVideoIfActive = () => {
+const vid = document.getElementById('agy-live-bg-video');
+if (!vid || document.hidden) return;
+delete vid.dataset.agyPausedByHidden;
+const cur = getState();
+if (cur.themeEnabled && cur.wpEnabled && cur.wpMode === 'video' && vid.getAttribute('data-src') && vid.paused) {
+safePlayVideo(vid, cur);
+}
+};
 document.addEventListener('visibilitychange', () => {
 const vid = document.getElementById('agy-live-bg-video');
 if (document.hidden) {
@@ -2503,14 +2678,9 @@ vid.pause();
 return;
 }
 syncTitleBarOverlay();
-if (vid && vid.dataset.agyPausedByHidden === '1') {
-delete vid.dataset.agyPausedByHidden;
-const cur = getState();
-if (cur.wpEnabled && cur.wpMode === 'video' && vid.getAttribute('data-src')) {
-vid.play().catch(() => {});
-}
-}
+resumeBgVideoIfActive();
 }, { signal: window.__AGY_SCROLL_AC__.signal });
+window.addEventListener('agy:host-resume', resumeBgVideoIfActive, { signal: window.__AGY_SCROLL_AC__.signal });
 document.querySelectorAll('[data-agy-scroll-bound]').forEach(el => delete el.dataset.agyScrollBound);
 document.querySelectorAll('[data-agy-tbo-mounted]').forEach(el => delete el.dataset.agyTboMounted);
 const staleBackdrop = document.getElementById('agy-custom-theme-modal-backdrop');

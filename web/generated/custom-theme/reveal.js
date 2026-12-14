@@ -1,5 +1,5 @@
 window.__AGY_LAZY_REVEAL__ = function(ctx, instant = false) {
-const { findActiveShell, getState, clearRevealRaf } = ctx;
+const { findActiveShell, getState, clearRevealRaf, safePlayVideo } = ctx;
 function parseObjPosRatio(posStr) {
 const parts = String(posStr || '50% 50%').trim().split(/\s+/);
 const mapTok = (tok, def) => {
@@ -439,7 +439,8 @@ layer.style.background = 'transparent';
 if (isVideoMode && videoEl && videoEl.getAttribute('data-src')) {
 layer.classList.remove('agy-bg-hidden');
 if (videoEl.paused && videoEl.src) {
-videoEl.play().catch(() => {});
+if (typeof safePlayVideo === 'function') safePlayVideo(videoEl, st);
+else videoEl.play().catch(() => {});
 }
 } else {
 layer.classList.add('agy-bg-hidden');
@@ -496,7 +497,8 @@ canvas.style.display = 'none';
 mediaWrap.style.webkitMaskImage = 'none';
 mediaWrap.style.maskImage = 'none';
 if (isVideoMode && videoEl && videoEl.paused && videoEl.src) {
-videoEl.play().catch(() => {});
+if (typeof safePlayVideo === 'function') safePlayVideo(videoEl, st);
+else videoEl.play().catch(() => {});
 }
 const sketchDur = 2100;
 const bloomDur = 2150;

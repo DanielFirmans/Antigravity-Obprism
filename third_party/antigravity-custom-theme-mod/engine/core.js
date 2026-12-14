@@ -51,6 +51,8 @@
   const STORAGE_DIMMING = 'agy_dimming_v3';
   const STORAGE_WP_ENABLED = 'agy_wp_enabled_v3';
   const STORAGE_WP_MODE = 'agy_wp_mode_v3';
+  const STORAGE_VIDEO_SOUND = 'agy_video_sound_v3';
+  const STORAGE_VIDEO_VOL = 'agy_video_vol_v3';
   const STORAGE_CUSTOM_WP = 'agy_custom_wp_v3';
   const STORAGE_CUSTOM_VIDEO = 'agy_custom_video_v3';
   const STORAGE_SAVED_IMAGES = 'agy_saved_images_v3';
@@ -335,6 +337,13 @@
     const wpMode = (storedMode === 'video' || storedMode === 'image')
       ? storedMode
       : ((init.wpMode === 'video' || init.wpMode === 'image') ? init.wpMode : (activeThObj.wallpaperVideo ? 'video' : 'image'));
+    const videoSound = localStorage.getItem(STORAGE_VIDEO_SOUND) !== null
+      ? localStorage.getItem(STORAGE_VIDEO_SOUND) !== 'false'
+      : (init.videoSound !== undefined ? Boolean(init.videoSound) : true);
+    const rawVideoVol = localStorage.getItem(STORAGE_VIDEO_VOL) ?? init.videoVol;
+    const videoVol = rawVideoVol !== undefined && rawVideoVol !== null && rawVideoVol !== '' && Number.isFinite(Number(rawVideoVol))
+      ? Math.max(0, Math.min(100, parseInt(rawVideoVol, 10)))
+      : 70;
     const rawCustomWp = localStorage.getItem(STORAGE_CUSTOM_WP);
     const customWp = rawCustomWp !== null ? rawCustomWp : (init.customWp || '');
     const rawCustomVid = localStorage.getItem(STORAGE_CUSTOM_VIDEO);
@@ -372,6 +381,7 @@
       : (init.themeEnabled !== undefined ? Boolean(init.themeEnabled) : false);
     const cached = {
       themeEnabled, themeName, bubbleName, inputStyle, dimming, wpEnabled, wpMode,
+      videoSound, videoVol,
       customWp, customVideo, savedImages, savedVideos,
       taskVoices, taskVoiceEnabled, taskVoiceVol, customGreetings,
       userAvatar, agentAvatar, glassBlur, avatarSize, avatarRadius,
@@ -682,7 +692,7 @@
       if (isVideoMode && videoEl && videoEl.getAttribute('data-src')) {
         layer.classList.remove('agy-bg-hidden');
         if (videoEl.paused && videoEl.src && !document.hidden) {
-          videoEl.play().catch(() => {});
+          safePlayVideo(videoEl, st);
         }
       } else {
         layer.classList.add('agy-bg-hidden');
@@ -743,8 +753,167 @@
     }
   }
 
+  function clearAudioUnlockHandler() {
+    const fn = window.__AGY_VIDEO_AUDIO_UNLOCK__;
+    if (typeof fn === 'function') {
+      try {
+        document.removeEventListener('pointerdown', fn, true);
+        document.removeEventListener('keydown', fn, true);
+      } catch (e) {}
+      window.__AGY_VIDEO_AUDIO_UNLOCK__ = null;
+    }
+  }
+
+  function registerAudioUnlockHandler(videoEl) {
+    clearAudioUnlockHandler();
+    const onUnlock = () => {
+      clearAudioUnlockHandler();
+      const st = getState();
+      if (!st.themeEnabled || !st.wpEnabled || st.wpMode !== 'video') return;
+      const vid = document.getElementById('agy-live-bg-video') || videoEl;
+      if (!vid || !vid.getAttribute('data-src')) return;
+      applyVideoAudioState(vid, st);
+      if (vid.paused && !document.hidden) {
+        try {
+          const p = vid.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
+      }
+    };
+    window.__AGY_VIDEO_AUDIO_UNLOCK__ = onUnlock;
+    try {
+      document.addEventListener('pointerdown', onUnlock, { capture: true, once: true });
+      document.addEventListener('keydown', onUnlock, { capture: true, once: true });
+    } catch (e) {}
+  }
+
+  function clearVideoRecoveryTimers(videoEl) {
+    clearAudioUnlockHandler();
+    if (videoEl && videoEl._agyStallTimer) {
+      clearTimeout(videoEl._agyStallTimer);
+      videoEl._agyStallTimer = 0;
+    }
+  }
+
+  function applyVideoAudioState(videoEl, st) {
+    if (!videoEl) return;
+    const rawVol = st && st.videoVol !== undefined ? Number(st.videoVol) : 70;
+    const vol = Math.max(0, Math.min(1, (Number.isFinite(rawVol) ? rawVol : 70) / 100));
+    const wantAudio = (!st || st.videoSound !== false) && vol > 0;
+    videoEl.loop = true;
+    videoEl.playsInline = true;
+    try { videoEl.volume = vol; } catch (e) {}
+    videoEl.defaultMuted = !wantAudio;
+    videoEl.muted = !wantAudio;
+    if (wantAudio) {
+      videoEl.removeAttribute('muted');
+      clearAudioUnlockHandler();
+    } else {
+      videoEl.setAttribute('muted', '');
+    }
+  }
+
+  function safePlayVideo(videoEl, st) {
+    if (!videoEl) return;
+    applyVideoAudioState(videoEl, st || getState());
+    try {
+      const playRes = videoEl.play();
+      if (playRes && typeof playRes.catch === 'function') {
+        playRes.catch(() => {
+          if (!videoEl.muted) {
+            videoEl.defaultMuted = true;
+            videoEl.muted = true;
+            videoEl.setAttribute('muted', '');
+            registerAudioUnlockHandler(videoEl);
+            try {
+              const retryRes = videoEl.play();
+              if (retryRes && typeof retryRes.catch === 'function') retryRes.catch(() => {});
+            } catch (e) {}
+          }
+        });
+      }
+    } catch (e) {}
+  }
+
+  function bindVideoLoopGuards(videoEl) {
+    if (!videoEl || videoEl.dataset.agyLoopBound === '1') return;
+    videoEl.dataset.agyLoopBound = '1';
+
+    const restartLoopFromStart = () => {
+      const now = Date.now();
+      if (videoEl._agyLastLoopAt && (now - videoEl._agyLastLoopAt) < 500) return false;
+      videoEl._agyLastLoopAt = now;
+      try {
+        videoEl.currentTime = 0;
+      } catch (e) {}
+      if (!document.hidden) {
+        delete videoEl.dataset.agyPausedByHidden;
+        safePlayVideo(videoEl, getState());
+      }
+      return true;
+    };
+
+    videoEl.addEventListener('timeupdate', () => {
+      if (document.hidden || videoEl.paused) return;
+      const dur = videoEl.duration;
+      if (!Number.isFinite(dur) || dur <= 0.8) return;
+      const leadSec = dur > 1.5 ? 0.35 : 0.2;
+      if ((dur - videoEl.currentTime) <= leadSec) {
+        restartLoopFromStart();
+      }
+    });
+
+    videoEl.addEventListener('ended', () => {
+      if (document.hidden) return;
+      restartLoopFromStart();
+    });
+
+    // Chromium/MediaCodec can pause at EOF on edit-list MP4s instead of looping seamlessly.
+    videoEl.addEventListener('pause', () => {
+      if (document.hidden || videoEl.dataset.agyPausedByHidden === '1') return;
+      const st = getState();
+      if (!st.themeEnabled || !st.wpEnabled || st.wpMode !== 'video' || !videoEl.getAttribute('data-src')) return;
+      const dur = videoEl.duration;
+      if (videoEl.ended || (Number.isFinite(dur) && dur > 0.8 && (dur - videoEl.currentTime) <= 0.6)) {
+        restartLoopFromStart();
+      }
+    });
+
+    const scheduleStallRecover = () => {
+      if (videoEl._agyStallTimer) {
+        clearTimeout(videoEl._agyStallTimer);
+        videoEl._agyStallTimer = 0;
+      }
+      const snapT = Number.isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
+      videoEl._agyStallTimer = setTimeout(() => {
+        videoEl._agyStallTimer = 0;
+        if (!videoEl.isConnected || document.hidden) return;
+        const st = getState();
+        if (!st.themeEnabled || !st.wpEnabled || st.wpMode !== 'video' || !videoEl.getAttribute('data-src')) return;
+        if (videoEl.currentTime === snapT) {
+          const dur = videoEl.duration;
+          try {
+            if (Number.isFinite(dur) && dur > 0.8 && (dur - snapT) <= 0.6) {
+              videoEl.currentTime = 0;
+            } else {
+              videoEl.currentTime = snapT > 0.1 ? snapT - 0.05 : 0;
+            }
+          } catch (e) {}
+          delete videoEl.dataset.agyPausedByHidden;
+          safePlayVideo(videoEl, st);
+        }
+      }, 1200);
+    };
+
+    videoEl.addEventListener('stalled', scheduleStallRecover);
+    videoEl.addEventListener('waiting', scheduleStallRecover);
+  }
+
   function releaseVideoDecoder(videoEl) {
     if (!videoEl) return;
+    clearVideoRecoveryTimers(videoEl);
+    videoEl.defaultMuted = true;
+    videoEl.muted = true;
     videoEl.pause();
     videoEl.style.opacity = '0';
     videoEl.style.display = 'none';
@@ -778,7 +947,7 @@
       layer.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden;background:transparent;';
       layer.innerHTML = `
         <div id="agy-live-media-wrap" style="position:absolute;inset:0;overflow:hidden;">
-          <video id="agy-live-bg-video" autoplay muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;opacity:0;transition:opacity 0.3s ease;"></video>
+          <video id="agy-live-bg-video" autoplay loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;opacity:0;transition:opacity 0.3s ease;"></video>
           <img id="agy-live-bg-img" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;" />
           <div id="agy-live-scrim" style="position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity 0.25s ease;"></div>
         </div>
@@ -810,6 +979,8 @@
       layer.classList.remove('agy-bg-hidden');
       if (imgEl) imgEl.style.display = 'none';
       if (videoEl) {
+        bindVideoLoopGuards(videoEl);
+        applyVideoAudioState(videoEl, st);
         videoEl.style.display = 'block';
         if (!/^(?:data|blob|file):/i.test(wpVideoUrl)) {
           videoEl.crossOrigin = 'anonymous';
@@ -865,7 +1036,7 @@
               videoEl.load();
               if (!document.hidden) {
                 delete videoEl.dataset.agyPausedByHidden;
-                videoEl.play().catch(() => {});
+                safePlayVideo(videoEl, st);
               } else {
                 videoEl.dataset.agyPausedByHidden = '1';
               }
@@ -878,14 +1049,14 @@
           videoEl.load();
           if (!document.hidden) {
             delete videoEl.dataset.agyPausedByHidden;
-            videoEl.play().catch(() => {});
+            safePlayVideo(videoEl, st);
           } else {
             videoEl.dataset.agyPausedByHidden = '1';
           }
         } else if (videoEl.paused) {
           if (!document.hidden) {
             delete videoEl.dataset.agyPausedByHidden;
-            videoEl.play().catch(() => {});
+            safePlayVideo(videoEl, st);
           } else {
             videoEl.dataset.agyPausedByHidden = '1';
           }
@@ -1031,6 +1202,12 @@
       localStorage.setItem(STORAGE_DIMMING, String(st.dimming));
       localStorage.setItem(STORAGE_WP_ENABLED, String(st.wpEnabled));
       localStorage.setItem(STORAGE_WP_MODE, st.wpMode);
+      if (overrides.videoSound !== undefined) {
+        localStorage.setItem(STORAGE_VIDEO_SOUND, String(st.videoSound));
+      }
+      if (overrides.videoVol !== undefined) {
+        localStorage.setItem(STORAGE_VIDEO_VOL, String(st.videoVol));
+      }
       if (overrides.customWp !== undefined) {
         localStorage.setItem(STORAGE_CUSTOM_WP, overrides.customWp);
       }
@@ -1967,7 +2144,8 @@
       if (window.__AGY_SCROLL_AC__) {
         try { window.__AGY_SCROLL_AC__.abort(); } catch (e) {}
       }
-      if (window.__AGY_MODAL_AC__) {
+      clearAudioUnlockHandler();
+  if (window.__AGY_MODAL_AC__) {
         try { window.__AGY_MODAL_AC__.abort(); } catch (e) {}
         window.__AGY_MODAL_AC__ = null;
       }
@@ -2570,7 +2748,7 @@
   window.__AGY_INTERNAL__ = {
     THEMES, BOOT_ASSETS, THEME_KEYS, DEFAULT_THEME_KEY,
     STORAGE_THEME, STORAGE_BUBBLE, STORAGE_INPUT, STORAGE_DIMMING,
-    STORAGE_ENABLED, STORAGE_WP_ENABLED, STORAGE_WP_MODE, STORAGE_CUSTOM_WP, STORAGE_CUSTOM_VIDEO,
+    STORAGE_ENABLED, STORAGE_WP_ENABLED, STORAGE_WP_MODE, STORAGE_VIDEO_SOUND, STORAGE_VIDEO_VOL, STORAGE_CUSTOM_WP, STORAGE_CUSTOM_VIDEO,
     STORAGE_TASK_VOICE_ENABLED, STORAGE_TASK_VOICE_VOL, STORAGE_CUSTOM_GREETINGS,
     STORAGE_USER_AVATAR, STORAGE_AGENT_AVATAR, STORAGE_GLASS_BLUR,
     STORAGE_AVATAR_SIZE, STORAGE_AVATAR_RADIUS, STORAGE_BOOT_INTRO,
@@ -2582,7 +2760,7 @@
     findActiveShell, clearRevealRaf, clearBootTimers, stopBootAudio,
     teardownBootOverlay, scheduleRevealWhenReady, applyTheme,
     syncEmptyGreeting, syncUiPowerState, playOneShotTaskAudio, playRandomTaskVoice,
-    mountBootSequence, triggerSketchBloomReveal
+    safePlayVideo, mountBootSequence, triggerSketchBloomReveal
   };
 
   invalidateStateCache();
@@ -2602,6 +2780,7 @@
   if (window.__AGY_SCROLL_AC__) {
     try { window.__AGY_SCROLL_AC__.abort(); } catch (e) {}
   }
+  clearAudioUnlockHandler();
   if (window.__AGY_MODAL_AC__) {
     try { window.__AGY_MODAL_AC__.abort(); } catch (e) {}
     window.__AGY_MODAL_AC__ = null;
@@ -2632,6 +2811,15 @@
   }, { capture: true, signal: window.__AGY_SCROLL_AC__.signal });
   window.addEventListener('load', () => scheduleTitleBarSync(), { signal: window.__AGY_SCROLL_AC__.signal });
   window.addEventListener('focus', () => syncTitleBarOverlay(), { signal: window.__AGY_SCROLL_AC__.signal });
+  const resumeBgVideoIfActive = () => {
+    const vid = document.getElementById('agy-live-bg-video');
+    if (!vid || document.hidden) return;
+    delete vid.dataset.agyPausedByHidden;
+    const cur = getState();
+    if (cur.themeEnabled && cur.wpEnabled && cur.wpMode === 'video' && vid.getAttribute('data-src') && vid.paused) {
+      safePlayVideo(vid, cur);
+    }
+  };
   document.addEventListener('visibilitychange', () => {
     const vid = document.getElementById('agy-live-bg-video');
     if (document.hidden) {
@@ -2642,14 +2830,9 @@
       return;
     }
     syncTitleBarOverlay();
-    if (vid && vid.dataset.agyPausedByHidden === '1') {
-      delete vid.dataset.agyPausedByHidden;
-      const cur = getState();
-      if (cur.wpEnabled && cur.wpMode === 'video' && vid.getAttribute('data-src')) {
-        vid.play().catch(() => {});
-      }
-    }
+    resumeBgVideoIfActive();
   }, { signal: window.__AGY_SCROLL_AC__.signal });
+  window.addEventListener('agy:host-resume', resumeBgVideoIfActive, { signal: window.__AGY_SCROLL_AC__.signal });
   document.querySelectorAll('[data-agy-scroll-bound]').forEach(el => delete el.dataset.agyScrollBound);
   document.querySelectorAll('[data-agy-tbo-mounted]').forEach(el => delete el.dataset.agyTboMounted);
   const staleBackdrop = document.getElementById('agy-custom-theme-modal-backdrop');

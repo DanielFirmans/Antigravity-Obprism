@@ -10,6 +10,8 @@ STORAGE_DIMMING,
 STORAGE_ENABLED,
 STORAGE_WP_ENABLED,
 STORAGE_WP_MODE,
+STORAGE_VIDEO_SOUND,
+STORAGE_VIDEO_VOL,
 STORAGE_CUSTOM_WP,
 STORAGE_CUSTOM_VIDEO,
 STORAGE_TASK_VOICE_ENABLED,
@@ -163,6 +165,15 @@ Blur
 <button id="agy-mode-image" type="button" style="padding: 4px 10px; font-size: 11.5px; cursor: pointer; border: none; background: ${st.wpMode === 'image' ? 'rgba(255,255,255,0.18)' : 'transparent'}; color: ${st.wpMode === 'image' ? '#ffffff' : '#a1a1aa'}; font-weight: ${st.wpMode === 'image' ? '600' : '400'};">Static Image</button>
 <button id="agy-mode-video" type="button" style="padding: 4px 10px; font-size: 11.5px; cursor: pointer; border: none; border-left: 1px solid ${mainTheme.borderColor}; background: ${st.wpMode === 'video' ? 'rgba(255,255,255,0.18)' : 'transparent'}; color: ${st.wpMode === 'video' ? '#ffffff' : '#a1a1aa'}; font-weight: ${st.wpMode === 'video' ? '600' : '400'};">Live Video</button>
 </div>
+<label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #d4d4d8; cursor: pointer;">
+<input id="agy-video-sound-toggle" type="checkbox" ${st.videoSound !== false ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
+Video Sound
+</label>
+<label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #a1a1aa;">
+Vol
+<input id="agy-video-vol-slider" type="range" min="0" max="100" value="${st.videoVol}" style="width: 72px; cursor: pointer; accent-color: ${mainTheme.primary}; height: 5px;" />
+<span id="agy-video-vol-val" style="min-width: 32px; text-align: right;">${st.videoVol}%</span>
+</label>
 <label style="padding: 5px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid ${mainTheme.borderColor}; color: #f4f4f5; font-size: 12px; cursor: pointer; white-space: nowrap;">
 Upload Image / Video
 <input id="agy-wp-upload" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/*" style="display: none;" />
@@ -413,6 +424,22 @@ const wpToggle = container.querySelector('#agy-wp-toggle');
 wpToggle.addEventListener('change', (e) => {
 applyTheme({ wpEnabled: e.target.checked });
 });
+const videoSoundToggle = container.querySelector('#agy-video-sound-toggle');
+const videoVolSlider = container.querySelector('#agy-video-vol-slider');
+const videoVolVal = container.querySelector('#agy-video-vol-val');
+if (videoSoundToggle) {
+videoSoundToggle.addEventListener('change', (e) => {
+applyTheme({ videoSound: e.target.checked });
+});
+}
+if (videoVolSlider) {
+videoVolSlider.addEventListener('input', (e) => {
+const vol = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+if (videoVolVal) videoVolVal.textContent = vol + '%';
+if (videoSoundToggle) videoSoundToggle.checked = vol > 0;
+applyTheme({ videoVol: vol, videoSound: vol > 0 }, { debounceSave: true });
+});
+}
 const modeImgBtn = container.querySelector('#agy-mode-image');
 const modeVidBtn = container.querySelector('#agy-mode-video');
 const uploadStatus = container.querySelector('#agy-upload-status');
@@ -776,7 +803,7 @@ if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
 throw new Error('Config must be a JSON object');
 }
 const allowed = {};
-const keys = ['themeEnabled', 'themeName', 'bubbleName', 'inputStyle', 'dimming', 'wpEnabled', 'wpMode', 'customWp', 'customVideo', 'savedImages', 'savedVideos', 'taskVoices', 'taskVoiceEnabled', 'taskVoiceVol', 'customGreetings', 'userAvatar', 'agentAvatar', 'glassBlur', 'avatarSize', 'avatarRadius', 'bootIntro', 'sketchReveal', 'tawaGreeting'];
+const keys = ['themeEnabled', 'themeName', 'bubbleName', 'inputStyle', 'dimming', 'wpEnabled', 'wpMode', 'videoSound', 'videoVol', 'customWp', 'customVideo', 'savedImages', 'savedVideos', 'taskVoices', 'taskVoiceEnabled', 'taskVoiceVol', 'customGreetings', 'userAvatar', 'agentAvatar', 'glassBlur', 'avatarSize', 'avatarRadius', 'bootIntro', 'sketchReveal', 'tawaGreeting'];
 keys.forEach((k) => {
 if (parsed[k] !== undefined) allowed[k] = parsed[k];
 });
@@ -793,6 +820,8 @@ localStorage.removeItem(STORAGE_ENABLED);
 localStorage.removeItem(STORAGE_CUSTOM_WP);
 localStorage.removeItem(STORAGE_CUSTOM_VIDEO);
 localStorage.removeItem(STORAGE_WP_MODE);
+localStorage.removeItem(STORAGE_VIDEO_SOUND);
+localStorage.removeItem(STORAGE_VIDEO_VOL);
 localStorage.removeItem(STORAGE_USER_AVATAR);
 localStorage.removeItem(STORAGE_AGENT_AVATAR);
 localStorage.removeItem(STORAGE_GLASS_BLUR);
@@ -819,6 +848,8 @@ inputStyle: 'sync',
 dimming: 69,
 wpEnabled: true,
 wpMode: defMode,
+videoSound: true,
+videoVol: 70,
 customWp: '',
 customVideo: '',
 taskVoiceEnabled: true,

@@ -122,9 +122,26 @@ function createSandbox() {
           wrap.id = 'agy-live-media-wrap';
           const vid = makeEl('video');
           vid.id = 'agy-live-bg-video';
-          vid.pause = () => {};
+          vid.loop = false;
+          vid.muted = false;
+          vid.defaultMuted = false;
+          vid.volume = 1;
+          vid.playsInline = false;
+          vid.duration = 60;
+          vid.currentTime = 0;
+          vid.paused = true;
+          vid.ended = false;
+          vid.playCount = 0;
+          vid.pause = () => {
+            vid.paused = true;
+          };
           vid.load = () => {};
-          vid.play = () => Promise.resolve();
+          vid.play = () => {
+            vid.paused = false;
+            vid.ended = false;
+            vid.playCount += 1;
+            return Promise.resolve();
+          };
           const img = makeEl('img');
           img.id = 'agy-live-bg-img';
           const scrim = makeEl('div');
@@ -243,6 +260,7 @@ function createSandbox() {
     return false;
   }
 
+  const docListeners = new Map();
   const doc = {
     hidden: false,
     readyState: 'complete',
@@ -253,8 +271,18 @@ function createSandbox() {
     getElementById(id) { return doc.documentElement.querySelector('#' + id); },
     querySelector(sel) { return doc.documentElement.querySelector(sel); },
     querySelectorAll(sel) { return doc.documentElement.querySelectorAll(sel); },
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(ev, fn) {
+      if (!docListeners.has(ev)) docListeners.set(ev, new Set());
+      docListeners.get(ev).add(fn);
+    },
+    removeEventListener(ev, fn) {
+      docListeners.get(ev)?.delete(fn);
+    },
+    dispatchEvent(ev) {
+      if (!ev || !ev.type) return true;
+      for (const fn of docListeners.get(ev.type) || []) fn.call(doc, ev);
+      return true;
+    },
   };
   doc.documentElement.appendChild(doc.head);
   doc.documentElement.appendChild(doc.body);
@@ -447,6 +475,52 @@ test('custom_theme_android: defaults to OFF, toggles ON/OFF cleanly, and chunks 
   assert.equal(pill.getAttribute('aria-checked'), 'true');
   assert.deepEqual(toggleEvents, [true]);
 
+  // 2b. Live Video plays with audio by default, loops cleanly before/on EOS, and resumes on host-resume
+  sandbox.__AGY_INTERNAL__.applyTheme({
+    themeEnabled: true,
+    themeName: 'Furina Live',
+    wpMode: 'video',
+    wpEnabled: true,
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  const bgVid = doc.getElementById('agy-live-bg-video');
+  assert.ok(bgVid, '#agy-live-bg-video must mount in video mode');
+  assert.equal(bgVid.loop, true);
+  assert.equal(bgVid.muted, false);
+  assert.equal(bgVid.volume, 0.7);
+  assert.equal(bgVid.playCount >= 1, true);
+
+  // Near-end timeupdate wraps cleanly before MediaCodec EOS stall
+  bgVid.duration = 60;
+  bgVid.currentTime = 59.85;
+  bgVid.dispatchEvent({ type: 'timeupdate', target: bgVid });
+  assert.equal(bgVid.currentTime, 0, 'timeupdate near EOS must seek back to 0');
+
+  // After debounce window, ended event must also seek to 0 and resume play()
+  await new Promise((r) => setTimeout(r, 520));
+  bgVid.currentTime = 60;
+  bgVid.ended = true;
+  bgVid.paused = true;
+  const playsBeforeEnd = bgVid.playCount;
+  bgVid.dispatchEvent({ type: 'ended', target: bgVid });
+  assert.equal(bgVid.currentTime, 0, 'ended event must seek back to 0');
+  assert.equal(bgVid.paused, false);
+  assert.equal(bgVid.playCount > playsBeforeEnd, true);
+
+  // Host resume wakes paused video back up
+  bgVid.paused = true;
+  const playsBeforeResume = bgVid.playCount;
+  sandbox.dispatchEvent(new sandbox.CustomEvent('agy:host-resume'));
+  assert.equal(bgVid.paused, false);
+  assert.equal(bgVid.playCount > playsBeforeResume, true);
+
+  // Video audio toggle & volume slider state updates video element live
+  sandbox.__AGY_INTERNAL__.applyTheme({ videoSound: false });
+  assert.equal(bgVid.muted, true);
+  sandbox.__AGY_INTERNAL__.applyTheme({ videoSound: true, videoVol: 40 });
+  assert.equal(bgVid.muted, false);
+  assert.equal(bgVid.volume, 0.4);
+
   // 3. Toggling pill back OFF cleans up completely
   pill.click();
   await new Promise((r) => setTimeout(r, 30));
@@ -469,6 +543,8 @@ test('custom_theme_android: defaults to OFF, toggles ON/OFF cleanly, and chunks 
   assert.equal(staticImageKeys.length >= 2, true);
   assert.match(studioSrc, /id="agy-presets-tab-image"/);
   assert.match(studioSrc, /id="agy-presets-tab-video"/);
+  assert.match(studioSrc, /id="agy-video-sound-toggle"/);
+  assert.match(studioSrc, /id="agy-video-vol-slider"/);
   assert.match(studioSrc, /Live Video \(\$\{videoCount\}\)/);
   assert.match(studioSrc, /Static Image \(\$\{imageCount\}\)/);
   assert.match(studioSrc, /switchWallpaperMode\('video'\)/);
