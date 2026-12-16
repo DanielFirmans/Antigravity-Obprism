@@ -61,8 +61,8 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 ### Quick Start
 
 1. **Download APK** from [Releases](https://github.com/DanielFirmans/Antigravity-Obprism/releases):
-   * `antigravity.apk` — standard release.
-   * `antigravity-dev` — for development and testing.
+   * `antigravity.apk` — standard release (com.agy).
+   * `antigravity-dev.apk` — for development and testing (com.agy.dev)
 2. **Grant Storage Permission** (`All Files Access`). *(Optional: enable Shizuku for ADB access)*.
 3. **Install Runtimes** via terminal or agent:
    ```bash
