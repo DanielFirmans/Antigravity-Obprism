@@ -9,7 +9,7 @@
 
   # Standalone Antigravity for Android
 
-**Autonomous AI development environment running natively on Android & ARM64.**
+**Autonomous AI development environment running natively on Android & ARM64,With obsidian Prism Ui.**
 
   [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://android.com)
   [![Arch](https://img.shields.io/badge/ARM64-v8.0--A%2B-blue?style=flat-square)](https://arm.com)
