@@ -8,11 +8,7 @@
 
   <img src="docs/assets/logo.png" alt="Antigravity" width="88" height="88" style="border-radius: 20px;" />
 
-  # Antigravity for Android
-
-> [!WARNING]
-> **Проект временно приостановлен на несколько месяцев из-за занятости разработчика.**  
-> *(Project is temporarily on hold for several months due to developer workload).*
+  # Standalone Antigravity for Android
 
 **Autonomous AI development environment running natively on Android & ARM64.**
 
