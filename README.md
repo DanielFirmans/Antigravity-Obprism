@@ -71,18 +71,6 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 
 ---
 
-### Building & Testing
-
-```bash
-# Build standard release APK (dist/antigravity.apk):
-bash build.sh
-
-# Build release APK with region bypass (dist/antigravity-region-bypass.apk):
-bash build.sh --region-bypass
-
-# Run all test suites:
-bash test_all_modules.sh
-```
 
 ---
 
