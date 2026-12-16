@@ -72,8 +72,6 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 ---
 
 
----
-
 ### Repository Structure
 
 ```text
